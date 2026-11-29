@@ -17,8 +17,13 @@ from app.schemas.tasks import TaskCreate, TaskResponse, TaskUpdate
 from app.services.activity_service import create_activity_log
 from app.services.notification_service import create_notification
 
-router = APIRouter()
+import logging
 
+from app.models.attachment import Attachment
+from app.services.file_storage import delete_stored_file
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
 
 @router.post(
     "/",
@@ -346,7 +351,31 @@ def delete_task(
         require_project_roles(ProjectRole.OWNER, ProjectRole.MANAGER)
     ),
 ):
+    # Retrieve attachment filenames before deleting the task.
+    attachments = (
+        db.query(Attachment)
+        .filter(Attachment.task_id == task.id)
+        .all()
+    )
+
+    stored_filenames = [
+        attachment.stored_filename
+        for attachment in attachments
+    ]
+
+    # Delete the task and its related database records.
     db.delete(task)
     db.commit()
+
+    # Delete physical files after the database transaction succeeds.
+    for stored_filename in stored_filenames:
+        try:
+            delete_stored_file(stored_filename)
+        except OSError:
+            # Log failed cleanup so it can be investigated later.
+            logger.exception(
+                "Failed to delete attachment file: %s",
+                stored_filename,
+            )
 
     return None
