@@ -270,4 +270,106 @@ def test_comment_author_does_not_receive_own_notification(
         .count()
     )
 
-    assert notification_count == 0
+    assert notification_count == 0 
+    
+def test_comment_update_creates_activity_log(client, db_session):
+    from app.models.activity_log import ActivityLog
+
+    token = register_and_login(
+        client, "commentupdateactivity@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    comment = create_comment(
+        client, token, project_id, task_id
+    )
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/comments/{comment['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"content": "My updated comment"},
+    )
+
+    assert response.status_code == 200
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.task_id == task_id,
+            ActivityLog.action == "COMMENT_UPDATED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["comment_id"] == comment["id"]
+    assert activity.details["old_content"] == "This is a test comment"
+    assert activity.details["new_content"] == "My updated comment"
+    
+def test_comment_deletion_creates_activity_log(client, db_session):
+    from app.models.activity_log import ActivityLog
+
+    token = register_and_login(
+        client, "commentdeleteactivity@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    comment = create_comment(
+        client, token, project_id, task_id
+    )
+
+    response = client.delete(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/comments/{comment['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 204
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.task_id == task_id,
+            ActivityLog.action == "COMMENT_DELETED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["comment_id"] == comment["id"]
+    assert activity.details["deleted_content"] == "This is a test comment"
+
+def test_unchanged_comment_does_not_create_activity_log(
+    client, db_session
+):
+    from app.models.activity_log import ActivityLog
+
+    token = register_and_login(
+        client, "commentunchanged@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    comment = create_comment(
+        client, token, project_id, task_id
+    )
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/comments/{comment['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"content": "This is a test comment"},
+    )
+
+    assert response.status_code == 200
+
+    activity_count = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.task_id == task_id,
+            ActivityLog.action == "COMMENT_UPDATED",
+        )
+        .count()
+    )
+
+    assert activity_count == 0

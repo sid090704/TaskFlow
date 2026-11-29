@@ -106,8 +106,10 @@ def get_task_comments(
     return comments
 
 
+
 @router.patch("/{comment_id}", response_model=CommentResponse)
 def update_comment(
+    project_id: int,
     comment_id: int,
     comment_data: CommentUpdate,
     db: Session = Depends(get_db),
@@ -129,13 +131,34 @@ def update_comment(
             detail="Comment not found",
         )
 
+    # Only the comment author can edit it.
     if comment.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only edit your own comments",
         )
 
-    comment.content = comment_data.content
+    # Capture the original content before updating.
+    old_content = comment.content
+    new_content = comment_data.content
+
+    # Only record an activity if the content actually changes.
+    if old_content != new_content:
+        comment.content = new_content
+
+        create_activity_log(
+            db=db,
+            project_id=project_id,
+            user_id=current_user.id,
+            task_id=task.id,
+            action="COMMENT_UPDATED",
+            description=f'Updated a comment on task "{task.title}"',
+            details={
+                "comment_id": comment.id,
+                "old_content": old_content,
+                "new_content": new_content,
+            },
+        )
 
     db.commit()
     db.refresh(comment)
@@ -143,11 +166,14 @@ def update_comment(
     return comment
 
 
+
+
 @router.delete(
     "/{comment_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_comment(
+    project_id: int,
     comment_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -168,13 +194,35 @@ def delete_comment(
             detail="Comment not found",
         )
 
+    # Only the comment author can delete it.
     if comment.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only delete your own comments",
         )
 
+    # Capture comment information before deleting it.
+    comment_id_to_log = comment.id
+    deleted_content = comment.content
+
+    # Record the deletion in the project activity log.
+    create_activity_log(
+        db=db,
+        project_id=project_id,
+        user_id=current_user.id,
+        task_id=task.id,
+        action="COMMENT_DELETED",
+        description=f'Deleted a comment from task "{task.title}"',
+        details={
+            "comment_id": comment_id_to_log,
+            "deleted_content": deleted_content,
+        },
+    )
+
+    # Delete the comment.
     db.delete(comment)
+
+    # Save both changes in the same transaction.
     db.commit()
 
     return None
