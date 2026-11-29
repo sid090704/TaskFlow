@@ -2,7 +2,7 @@
 from sqlalchemy import select
 
 from app.models.label import Label, task_labels
-
+from app.models.activity_log import ActivityLog
 
 def register_and_login(client, email):
     response = client.post(
@@ -236,3 +236,161 @@ def test_deleting_label_removes_task_association(client, db_session):
     ).first()
 
     assert deleted_label is None
+    
+def test_label_creation_creates_activity_log(client, db_session):
+    token = register_and_login(
+        client, "labelactivitycreate@example.com"
+    )
+    project_id = create_project(client, token)
+
+    label = create_label(
+        client, token, project_id, "BUG"
+    )
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.project_id == project_id,
+            ActivityLog.action == "LABEL_CREATED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["label_id"] == label["id"]
+    assert activity.details["name"] == "BUG"
+    assert activity.details["color"] == "#FF5733"
+
+def test_label_deletion_creates_activity_log(client, db_session):
+    token = register_and_login(
+        client, "labelactivitydelete@example.com"
+    )
+    project_id = create_project(client, token)
+
+    label = create_label(
+        client, token, project_id, "URGENT"
+    )
+
+    response = client.delete(
+        f"/api/v1/projects/{project_id}/labels/{label['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 204
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.project_id == project_id,
+            ActivityLog.action == "LABEL_DELETED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["label_id"] == label["id"]
+    assert activity.details["name"] == "URGENT"
+    
+def test_label_attachment_creates_activity_log(
+    client, db_session
+):
+    token = register_and_login(
+        client, "labelactivityattach@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+    label = create_label(client, token, project_id, "BUG")
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/"
+        f"{task_id}/labels/{label['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.project_id == project_id,
+            ActivityLog.task_id == task_id,
+            ActivityLog.action == "LABEL_ATTACHED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["label_id"] == label["id"]
+    assert activity.details["label_name"] == "BUG"
+
+def test_label_removal_creates_activity_log(
+    client, db_session
+):
+    token = register_and_login(
+        client, "labelactivityremove@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+    label = create_label(client, token, project_id, "URGENT")
+
+    headers = {"Authorization": f"Bearer {token}"}
+
+    attach_url = (
+        f"/api/v1/projects/{project_id}/tasks/"
+        f"{task_id}/labels/{label['id']}"
+    )
+
+    attach_response = client.post(attach_url, headers=headers)
+    assert attach_response.status_code == 200
+
+    response = client.delete(attach_url, headers=headers)
+
+    assert response.status_code == 204
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.project_id == project_id,
+            ActivityLog.task_id == task_id,
+            ActivityLog.action == "LABEL_REMOVED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["label_id"] == label["id"]
+    assert activity.details["label_name"] == "URGENT"
+    
+def test_duplicate_label_attachment_does_not_create_activity(
+    client, db_session
+):
+    token = register_and_login(
+        client, "labelactivityduplicate@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+    label = create_label(client, token, project_id, "BUG")
+
+    url = (
+        f"/api/v1/projects/{project_id}/tasks/"
+        f"{task_id}/labels/{label['id']}"
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+
+    first_response = client.post(url, headers=headers)
+    second_response = client.post(url, headers=headers)
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 200
+
+    activity_count = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.project_id == project_id,
+            ActivityLog.task_id == task_id,
+            ActivityLog.action == "LABEL_ATTACHED",
+        )
+        .count()
+    )
+
+    assert activity_count == 1

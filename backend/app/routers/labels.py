@@ -15,7 +15,7 @@ from app.models.project_member import ProjectMember, ProjectRole
 from app.models.task import Task
 
 from app.schemas.labels import LabelCreate, LabelResponse
-
+from app.services.activity_service import create_activity_log
 
 router = APIRouter()
 
@@ -38,11 +38,28 @@ def create_label(
         color=label_data.color,
     )
 
-    db.add(label)
-
     try:
+        db.add(label)
+
+        # Generate the label ID before creating the activity log.
+        db.flush()
+
+        create_activity_log(
+            db=db,
+            project_id=project_id,
+            user_id=membership.user_id,
+            action="LABEL_CREATED",
+            description=f'Created label "{label.name}"',
+            details={
+                "label_id": label.id,
+                "name": label.name,
+                "color": label.color,
+            },
+        )
+
         db.commit()
         db.refresh(label)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -99,11 +116,26 @@ def delete_label(
             detail="Label not found",
         )
 
+    # Record the label information before deleting it.
+    deleted_label_id = label.id
+    deleted_label_name = label.name
+
+    create_activity_log(
+        db=db,
+        project_id=project_id,
+        user_id=membership.user_id,
+        action="LABEL_DELETED",
+        description=f'Deleted label "{deleted_label_name}"',
+        details={
+            "label_id": deleted_label_id,
+            "name": deleted_label_name,
+        },
+    )
+
     db.delete(label)
     db.commit()
 
     return None
-
 
 # Attach a label to a task.
 @router.post(
@@ -132,8 +164,26 @@ def attach_label_to_task(
             detail="Label not found in this project",
         )
 
+    # Only attach and log if the relationship doesn't already exist.
     if label not in task.labels:
         task.labels.append(label)
+
+        create_activity_log(
+            db=db,
+            project_id=project_id,
+            user_id=membership.user_id,
+            task_id=task.id,
+            action="LABEL_ATTACHED",
+            description=(
+                f'Attached label "{label.name}" '
+                f'to task "{task.title}"'
+            ),
+            details={
+                "label_id": label.id,
+                "label_name": label.name,
+            },
+        )
+
         db.commit()
 
     return label
@@ -165,6 +215,22 @@ def remove_label_from_task(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Label not found on this task",
         )
+
+    create_activity_log(
+        db=db,
+        project_id=project_id,
+        user_id=membership.user_id,
+        task_id=task.id,
+        action="LABEL_REMOVED",
+        description=(
+            f'Removed label "{label.name}" '
+            f'from task "{task.title}"'
+        ),
+        details={
+            "label_id": label.id,
+            "label_name": label.name,
+        },
+    )
 
     task.labels.remove(label)
     db.commit()
