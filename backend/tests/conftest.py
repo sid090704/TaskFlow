@@ -1,3 +1,4 @@
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -7,7 +8,23 @@ from app.core.config import TEST_DATABASE_URL
 from app.db.base import Base
 from app.dependencies.database import get_db
 from app.main import app
-from app.models import User, Project, ProjectMember,Task,Comment,Label,Attachment,Notification,ActivityLog # noqa: F401
+from app.models import (
+    User,
+    Project,
+    ProjectMember,
+    Task,
+    Comment,
+    Label,
+    Attachment,
+    Notification,
+    ActivityLog,
+)
+
+
+if not TEST_DATABASE_URL:
+    raise RuntimeError(
+        "TEST_DATABASE_URL must be set before running tests"
+    )
 
 
 test_engine = create_engine(TEST_DATABASE_URL)
