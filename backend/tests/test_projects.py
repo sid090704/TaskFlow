@@ -831,3 +831,56 @@ def test_member_management_generates_activity_logs(client, db_session):
     assert "PROJECT_MEMBER_ADDED" in actions
     assert "PROJECT_MEMBER_ROLE_CHANGED" in actions
     assert "PROJECT_MEMBER_REMOVED" in actions
+    
+
+def test_project_name_cannot_be_set_to_null(client):
+    token = register_and_login(client, "nullproject@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    create_response = client.post(
+        "/api/v1/projects/",
+        headers=headers,
+        json={"name": "Original Project"},
+    )
+    project_id = create_response.json()["id"]
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}",
+        headers=headers,
+        json={"name": None},
+    )
+
+    assert response.status_code == 422
+
+    # Verify the original name remains unchanged.
+    get_response = client.get(
+        f"/api/v1/projects/{project_id}",
+        headers=headers,
+    )
+
+    assert get_response.status_code == 200
+    assert get_response.json()["name"] == "Original Project"
+
+
+def test_project_description_can_be_set_to_null(client):
+    token = register_and_login(client, "nulldescription@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    create_response = client.post(
+        "/api/v1/projects/",
+        headers=headers,
+        json={
+            "name": "Description Project",
+            "description": "Original description",
+        },
+    )
+    project_id = create_response.json()["id"]
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}",
+        headers=headers,
+        json={"description": None},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["description"] is None

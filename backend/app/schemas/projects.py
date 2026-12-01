@@ -1,8 +1,16 @@
+
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
-from pydantic import EmailStr
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+)
+
 from app.models.project_member import ProjectRole
+
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=3, max_length=150)
@@ -18,11 +26,20 @@ class ProjectResponse(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
-    
+
+
 class ProjectUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=3, max_length=150)
     description: str | None = None
-    
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def name_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("Project name cannot be null.")
+        return value
+
+
 class ProjectMemberAdd(BaseModel):
     email: EmailStr
     role: ProjectRole = ProjectRole.MEMBER

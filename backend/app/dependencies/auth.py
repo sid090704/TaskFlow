@@ -1,3 +1,4 @@
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer
 from sqlalchemy.orm import Session
@@ -15,11 +16,12 @@ bearer_scheme = HTTPBearer()
 
 
 def get_current_user(
-    credentials = Depends(bearer_scheme),
+    credentials=Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-    
+
     token = credentials.credentials
+
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -35,7 +37,9 @@ def get_current_user(
 
         user_id = payload.get("sub")
 
-        if user_id is None:
+        # Our application generates user IDs as strings in JWT subjects.
+        # Reject missing or malformed IDs before database lookup.
+        if not isinstance(user_id, str) or not user_id.isdecimal():
             raise credentials_exception
 
     except InvalidTokenError:
@@ -52,4 +56,4 @@ def get_current_user(
             detail="User account is inactive",
         )
 
-    return user  
+    return user

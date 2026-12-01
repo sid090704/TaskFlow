@@ -1,3 +1,10 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
+
+from app.core.config import JWT_SECRET_KEY
+from app.core.security import ALGORITHM
+
 def test_register_user(client):
     response = client.post(
         "/api/v1/auth/register",
@@ -121,3 +128,22 @@ def test_get_my_profile(client):
     assert response.json()["email"] == "profileuser@example.com"
     assert response.json()["first_name"] == "Profile"
     assert "password_hash" not in response.json()
+
+
+def test_malformed_jwt_user_id_returns_401(client):
+    malformed_token = jwt.encode(
+        {
+            "sub": "not-a-valid-user-id",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        },
+        JWT_SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+    response = client.get(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {malformed_token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Could not validate credentials"

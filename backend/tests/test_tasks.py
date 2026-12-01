@@ -691,3 +691,68 @@ def test_reopening_completed_task_records_status_change(
     assert activities[0].details["new_status"] == "DONE"
     assert activities[1].details["old_status"] == "DONE"
     assert activities[1].details["new_status"] == "IN_PROGRESS"
+
+
+def test_task_title_cannot_be_set_to_null(client):
+    token = register_and_login(client, "nulltitle@example.com")
+    project_id = create_project(client, token)
+    task = create_task(client, token, project_id)
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/tasks/{task['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": None},
+    )
+
+    assert response.status_code == 422
+
+    get_response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/{task['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert get_response.status_code == 200
+    assert get_response.json()["title"] == "Test Task"
+
+
+def test_task_priority_cannot_be_set_to_null(client):
+    token = register_and_login(client, "nullpriority@example.com")
+    project_id = create_project(client, token)
+    task = create_task(client, token, project_id)
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/tasks/{task['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"priority": None},
+    )
+
+    assert response.status_code == 422
+
+
+def test_task_status_cannot_be_set_to_null(client):
+    token = register_and_login(client, "nullstatus@example.com")
+    project_id = create_project(client, token)
+    task = create_task(client, token, project_id)
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/tasks/{task['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"status": None},
+    )
+
+    assert response.status_code == 422
+
+
+def test_task_assignee_can_be_set_to_null(client):
+    token = register_and_login(client, "nullassignee@example.com")
+    project_id = create_project(client, token)
+    task = create_task(client, token, project_id)
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/tasks/{task['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"assignee_id": None},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assignee_id"] is None

@@ -1,7 +1,12 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
 
 from app.models.task import TaskPriority, TaskStatus
 
@@ -38,3 +43,10 @@ class TaskUpdate(BaseModel):
     assignee_id: int | None = Field(default=None, gt=0)
     due_date: datetime | None = None
     status: TaskStatus | None = None
+
+    @field_validator("title", "priority", "status", mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null.")
+        return value
