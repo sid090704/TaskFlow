@@ -1,6 +1,6 @@
 
 from pathlib import Path
-
+import logging
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -24,6 +24,7 @@ router = APIRouter(
     prefix="/projects/{project_id}/tasks/{task_id}/attachments",
     tags=["Attachments"],
 )
+logger = logging.getLogger(__name__)
 
 
 @router.post(
@@ -153,6 +154,9 @@ def delete_attachment(
     try:
         delete_stored_file(stored_filename)
     except OSError:
-        pass
+        logger.exception(
+            "Failed to delete attachment file: %s",
+            stored_filename,
+    )
 
     return None
