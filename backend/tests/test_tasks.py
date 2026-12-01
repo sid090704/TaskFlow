@@ -75,7 +75,14 @@ def test_user_can_list_project_tasks(client):
     )
 
     assert response.status_code == 200
-    assert len(response.json()) == 2
+
+    data = response.json()
+
+    assert len(data["items"]) == 2
+    assert data["total"] == 2
+    assert data["page"] == 1
+    assert data["limit"] == 10
+    assert data["total_pages"] == 1
 
 
 def test_user_can_filter_tasks_by_status(client):
@@ -96,9 +103,193 @@ def test_user_can_filter_tasks_by_status(client):
     )
 
     assert response.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["status"] == "DONE"
 
+    data = response.json()
+
+    assert len(data["items"]) == 1
+    assert data["items"][0]["status"] == "DONE"
+    assert data["total"] == 1
+
+def test_user_can_paginate_tasks(client):
+    token = register_and_login(client, "taskpagination@example.com")
+    project_id = create_project(client, token)
+
+    for number in range(1, 6):
+        create_task(client, token, project_id, f"Task {number}")
+
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/?page=1&limit=2",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data["items"]) == 2
+    assert data["total"] == 5
+    assert data["page"] == 1
+    assert data["limit"] == 2
+    assert data["total_pages"] == 3
+
+    second_page = client.get(
+        f"/api/v1/projects/{project_id}/tasks/?page=2&limit=2",
+        headers=headers,
+    )
+
+    assert second_page.status_code == 200
+    assert len(second_page.json()["items"]) == 2
+    assert second_page.json()["page"] == 2
+    
+def test_user_can_search_tasks_by_title(client):
+    token = register_and_login(client, "tasksearchtitle@example.com")
+    project_id = create_project(client, token)
+
+    create_task(client, token, project_id, "Build authentication API")
+    create_task(client, token, project_id, "Create dashboard")
+
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/?search=authentication",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total"] == 1
+    assert data["items"][0]["title"] == "Build authentication API"
+
+def test_user_can_search_tasks_by_description(client):
+    token = register_and_login(client, "tasksearchdesc@example.com")
+    project_id = create_project(client, token)
+
+    client.post(
+        f"/api/v1/projects/{project_id}/tasks/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "title": "Backend task",
+            "description": "Implement JWT authentication",
+        },
+    )
+
+    create_task(client, token, project_id, "Frontend task")
+
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/?search=JWT",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total"] == 1
+    assert data["items"][0]["title"] == "Backend task"
+    
+def test_user_can_filter_tasks_by_priority(client):
+    token = register_and_login(client, "taskpriorityfilter@example.com")
+    project_id = create_project(client, token)
+
+    client.post(
+        f"/api/v1/projects/{project_id}/tasks/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": "Urgent task", "priority": "URGENT"},
+    )
+
+    create_task(client, token, project_id, "Normal task")
+
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/?priority_filter=URGENT",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total"] == 1
+    assert data["items"][0]["priority"] == "URGENT"
+    
+def test_user_can_sort_tasks_by_title(client):
+    token = register_and_login(client, "tasksort@example.com")
+    project_id = create_project(client, token)
+
+    create_task(client, token, project_id, "Charlie")
+    create_task(client, token, project_id, "Alpha")
+    create_task(client, token, project_id, "Bravo")
+
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/?sort_by=title&sort_order=asc",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    titles = [
+        task["title"] for task in response.json()["items"]
+    ]
+
+    assert titles == ["Alpha", "Bravo", "Charlie"]
+
+    response_desc = client.get(
+        f"/api/v1/projects/{project_id}/tasks/?sort_by=title&sort_order=desc",
+        headers=headers,
+    )
+
+    assert response_desc.status_code == 200
+
+    titles_desc = [
+        task["title"] for task in response_desc.json()["items"]
+    ]
+
+    assert titles_desc == ["Charlie", "Bravo", "Alpha"]
+
+def test_task_list_rejects_invalid_query_parameters(client):
+    token = register_and_login(client, "taskinvalidquery@example.com")
+    project_id = create_project(client, token)
+
+    headers = {"Authorization": f"Bearer {token}"}
+    base_url = f"/api/v1/projects/{project_id}/tasks/"
+
+    invalid_queries = [
+        "?page=0",
+        "?limit=0",
+        "?limit=101",
+        "?sort_by=invalid_field",
+        "?sort_order=invalid",
+    ]
+
+    for query in invalid_queries:
+        response = client.get(
+            base_url + query,
+            headers=headers,
+        )
+
+        assert response.status_code == 422
+
+def test_task_list_returns_empty_pagination_metadata(client):
+    token = register_and_login(client, "taskempty@example.com")
+    project_id = create_project(client, token)
+
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["items"] == []
+    assert data["total"] == 0
+    assert data["page"] == 1
+    assert data["limit"] == 10
+    assert data["total_pages"] == 0
 
 def test_user_can_update_task(client):
     token = register_and_login(client, "taskupdate@example.com")

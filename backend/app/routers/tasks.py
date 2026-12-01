@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 
@@ -12,12 +12,15 @@ from app.models.project_member import ProjectMember,ProjectRole
 from app.models.task import Task,TaskPriority, TaskStatus
 from app.models.user import User
 
-from app.schemas.tasks import TaskCreate, TaskResponse, TaskUpdate
+from app.schemas.tasks import TaskCreate, TaskResponse, TaskUpdate, TaskListResponse
 
 from app.services.activity_service import create_activity_log
 from app.services.notification_service import create_notification
 
 import logging
+
+from math import ceil
+from typing import Literal
 
 from app.models.attachment import Attachment
 from app.services.file_storage import delete_stored_file
@@ -99,12 +102,20 @@ def create_task(
  
 
 
-@router.get("/", response_model=list[TaskResponse])
+
+@router.get("/", response_model=TaskListResponse)
 def get_project_tasks(
     project_id: int,
     status_filter: TaskStatus | None = None,
     priority_filter: TaskPriority | None = None,
-    assignee_id: int | None = None,
+    assignee_id: int | None = Query(default=None, gt=0),
+    search: str | None = Query(default=None, min_length=1, max_length=100),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=10, ge=1, le=100),
+    sort_by: Literal[
+        "created_at", "due_date", "priority", "title"
+    ] = "created_at",
+    sort_order: Literal["asc", "desc"] = "desc",
     db: Session = Depends(get_db),
     membership: ProjectMember = Depends(get_project_membership),
 ):
@@ -112,21 +123,51 @@ def get_project_tasks(
         Task.project_id == project_id
     )
 
-    # Filter tasks by status, if provided.
+    # Apply status filter.
     if status_filter is not None:
         query = query.filter(Task.status == status_filter)
 
-    # Filter tasks by priority, if provided.
+    # Apply priority filter.
     if priority_filter is not None:
         query = query.filter(Task.priority == priority_filter)
 
-    # Filter tasks by assignee, if provided.
+    # Apply assignee filter.
     if assignee_id is not None:
         query = query.filter(Task.assignee_id == assignee_id)
 
-    tasks = query.order_by(Task.created_at.desc()).all()
+    # Search task titles and descriptions.
+    if search is not None:
+        search_term = f"%{search.strip()}%"
+        query = query.filter(
+            Task.title.ilike(search_term)
+            | Task.description.ilike(search_term)
+        )
 
-    return tasks
+    # Count matching records before pagination.
+    total = query.count()
+
+    # Only allow sorting by explicitly approved model columns.
+    sort_column = getattr(Task, sort_by)
+
+    if sort_order == "asc":
+        query = query.order_by(sort_column.asc(), Task.id.asc())
+    else:
+        query = query.order_by(sort_column.desc(), Task.id.desc())
+
+    # Calculate the number of records to skip.
+    offset = (page - 1) * limit
+
+    tasks = query.offset(offset).limit(limit).all()
+
+    total_pages = ceil(total / limit) if total > 0 else 0
+
+    return {
+        "items": tasks,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": total_pages,
+    }
 
 
 
