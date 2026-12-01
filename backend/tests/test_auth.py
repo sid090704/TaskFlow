@@ -147,3 +147,242 @@ def test_malformed_jwt_user_id_returns_401(client):
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials"
+
+
+def test_refresh_token_rotation(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "refreshuser@example.com",
+            "password": "TestPassword123",
+            "first_name": "Refresh",
+            "last_name": "User",
+        },
+    )
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "refreshuser@example.com",
+            "password": "TestPassword123",
+        },
+    )
+
+    assert login_response.status_code == 200
+
+    old_refresh_token = login_response.cookies.get("refresh_token")
+    csrf_token = login_response.cookies.get("csrf_token")
+
+    assert old_refresh_token is not None
+    assert csrf_token is not None
+
+    refresh_response = client.post(
+        "/api/v1/auth/refresh",
+        cookies={
+            "refresh_token": old_refresh_token,
+            "csrf_token": csrf_token,
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
+
+    assert refresh_response.status_code == 200
+    assert "access_token" in refresh_response.json()
+
+    new_refresh_token = refresh_response.cookies.get("refresh_token")
+
+    assert new_refresh_token is not None
+    assert new_refresh_token != old_refresh_token
+
+
+def test_reusing_rotated_refresh_token_revokes_session(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "reuseuser@example.com",
+            "password": "TestPassword123",
+            "first_name": "Reuse",
+            "last_name": "User",
+        },
+    )
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "reuseuser@example.com",
+            "password": "TestPassword123",
+        },
+    )
+
+    old_refresh_token = login_response.cookies.get("refresh_token")
+    csrf_token = login_response.cookies.get("csrf_token")
+
+    first_refresh = client.post(
+        "/api/v1/auth/refresh",
+        cookies={
+            "refresh_token": old_refresh_token,
+            "csrf_token": csrf_token,
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
+
+    assert first_refresh.status_code == 200
+
+    new_refresh_token = first_refresh.cookies.get("refresh_token")
+    new_csrf_token = first_refresh.cookies.get("csrf_token")
+
+    # Attempt to reuse the old, already-rotated token.
+    reuse_response = client.post(
+        "/api/v1/auth/refresh",
+        cookies={
+            "refresh_token": old_refresh_token,
+            "csrf_token": new_csrf_token,
+        },
+        headers={"X-CSRF-Token": new_csrf_token},
+    )
+
+    assert reuse_response.status_code == 401
+
+    # Reuse detection should revoke the replacement token too.
+    next_refresh = client.post(
+        "/api/v1/auth/refresh",
+        cookies={
+            "refresh_token": new_refresh_token,
+            "csrf_token": new_csrf_token,
+        },
+        headers={"X-CSRF-Token": new_csrf_token},
+    )
+
+    assert next_refresh.status_code == 401
+
+
+def test_refresh_rejects_missing_csrf_header(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "csrfuser@example.com",
+            "password": "TestPassword123",
+            "first_name": "CSRF",
+            "last_name": "User",
+        },
+    )
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "csrfuser@example.com",
+            "password": "TestPassword123",
+        },
+    )
+
+    refresh_token = login_response.cookies.get("refresh_token")
+    csrf_token = login_response.cookies.get("csrf_token")
+
+    response = client.post(
+        "/api/v1/auth/refresh",
+        cookies={
+            "refresh_token": refresh_token,
+            "csrf_token": csrf_token,
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Invalid or missing CSRF token"
+
+
+def test_logout_revokes_refresh_session(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "logoutuser@example.com",
+            "password": "TestPassword123",
+            "first_name": "Logout",
+            "last_name": "User",
+        },
+    )
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "logoutuser@example.com",
+            "password": "TestPassword123",
+        },
+    )
+
+    refresh_token = login_response.cookies.get("refresh_token")
+    csrf_token = login_response.cookies.get("csrf_token")
+
+    logout_response = client.post(
+        "/api/v1/auth/logout",
+        cookies={
+            "refresh_token": refresh_token,
+            "csrf_token": csrf_token,
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
+
+    assert logout_response.status_code == 204
+
+    refresh_response = client.post(
+        "/api/v1/auth/refresh",
+        cookies={
+            "refresh_token": refresh_token,
+            "csrf_token": csrf_token,
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
+
+    assert refresh_response.status_code == 401
+
+
+def test_logout_rejects_missing_csrf_header(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "logoutcsrf@example.com",
+            "password": "TestPassword123",
+            "first_name": "Logout",
+            "last_name": "CSRF",
+        },
+    )
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "logoutcsrf@example.com",
+            "password": "TestPassword123",
+        },
+    )
+
+    refresh_token = login_response.cookies.get("refresh_token")
+    csrf_token = login_response.cookies.get("csrf_token")
+
+    response = client.post(
+        "/api/v1/auth/logout",
+        cookies={
+            "refresh_token": refresh_token,
+            "csrf_token": csrf_token,
+        },
+    )
+
+    assert response.status_code == 403
+
+
+def test_refresh_type_jwt_cannot_access_protected_endpoint(client):
+    invalid_access_token = jwt.encode(
+        {
+            "sub": "1",
+            "type": "refresh",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        },
+        JWT_SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+    response = client.get(
+        "/api/v1/users/me",
+        headers={
+            "Authorization": f"Bearer {invalid_access_token}"
+        },
+    )
+
+    assert response.status_code == 401

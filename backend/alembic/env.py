@@ -7,7 +7,7 @@ from alembic import context
 
 from app.core.config import DATABASE_URL
 from app.db.base import Base
-from app.models import User, Project, ProjectMember,Task,Comment,Label,Attachment
+from app.models import User, Project, ProjectMember,Task,Comment,Label,Attachment,RefreshToken
 from app.models.notification import Notification
 from app.models.activity_log import ActivityLog
 

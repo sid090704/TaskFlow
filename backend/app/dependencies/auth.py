@@ -34,6 +34,11 @@ def get_current_user(
             JWT_SECRET_KEY,
             algorithms=[ALGORITHM],
         )
+        
+        token_type = payload.get("type")
+
+        if token_type != "access":
+            raise credentials_exception
 
         user_id = payload.get("sub")
 
