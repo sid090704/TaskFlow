@@ -257,3 +257,57 @@ def test_deleting_task_also_deletes_attachment_files(
         .first()
         is None
     )
+
+
+def test_upload_rejects_fake_pdf_file(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(file_storage, "UPLOAD_DIR", tmp_path)
+
+    token = register_and_login(client, "fakepdf@example.com")
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/attachments/",
+        headers={"Authorization": f"Bearer {token}"},
+        files={
+            "file": (
+                "fake.pdf",
+                b"This is actually a text file, not a PDF.",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 400
+    assert "valid PDF" in response.json()["detail"]
+
+    # Invalid file must not remain on disk.
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_upload_rejects_binary_content_disguised_as_text(
+    client, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(file_storage, "UPLOAD_DIR", tmp_path)
+
+    token = register_and_login(client, "binarytext@example.com")
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/attachments/",
+        headers={"Authorization": f"Bearer {token}"},
+        files={
+            "file": (
+                "fake.txt",
+                b"\x00\x01\x02\xff",
+                "text/plain",
+            )
+        },
+    )
+
+    assert response.status_code == 400
+    assert "UTF-8" in response.json()["detail"]
+
+    # Invalid file must not remain on disk.
+    assert list(tmp_path.iterdir()) == []
