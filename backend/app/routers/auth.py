@@ -52,7 +52,7 @@ def set_auth_cookies(
         httponly=False,
         secure=False,
         samesite="lax",
-        path=AUTH_COOKIE_PATH,
+        path="/",
         max_age=7 * 24 * 60 * 60,
     )
 
@@ -154,24 +154,12 @@ def login_user(
 
     # Development configuration: Secure=False because local HTTP is used.
     # We will make this environment-dependent before deployment.
-    response.set_cookie(
-        key=REFRESH_COOKIE_NAME,
-        value=refresh_token,
-        httponly=True,
-        secure=False,
-        samesite="lax",
-        path=AUTH_COOKIE_PATH,
-        max_age=7 * 24 * 60 * 60,
-    )
+    csrf_token = secrets.token_urlsafe(32)
 
-    response.set_cookie(
-        key=CSRF_COOKIE_NAME,
-        value=csrf_token,
-        httponly=False,
-        secure=False,
-        samesite="lax",
-        path=AUTH_COOKIE_PATH,
-        max_age=7 * 24 * 60 * 60,
+    set_auth_cookies(
+        response,
+        refresh_token,
+        csrf_token,
     )
 
     return {
@@ -365,7 +353,7 @@ def logout_user(
 
     response.delete_cookie(
         key=CSRF_COOKIE_NAME,
-        path=AUTH_COOKIE_PATH,
+        path="/",
         secure=False,
         httponly=False,
         samesite="lax",
