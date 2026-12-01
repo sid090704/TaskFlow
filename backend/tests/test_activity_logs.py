@@ -73,6 +73,7 @@ def get_user_id(client, token):
     return response.json()["id"]
 
 
+
 def test_project_member_can_list_activity_logs(client, db_session):
     token = register_and_login(client, "activity1@example.com")
     user_id = get_user_id(client, token)
@@ -92,7 +93,15 @@ def test_project_member_can_list_activity_logs(client, db_session):
     )
 
     assert response.status_code == 200
-    assert len(response.json()) == 2
+    activities = response.json()
+
+    # Project creation automatically generates one activity log.
+    assert len(activities) == 3
+
+    actions = [activity["action"] for activity in activities]
+
+    assert "PROJECT_CREATED" in actions
+
 
 
 def test_activity_log_pagination(client, db_session):

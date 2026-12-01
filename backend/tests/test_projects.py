@@ -1,7 +1,7 @@
 
 from app.models.project import Project
 from app.models.project_member import ProjectMember, ProjectRole
-
+from app.models.activity_log import ActivityLog
 
 
 def register_and_login(client, email="projectuser@example.com"):
@@ -342,3 +342,154 @@ def test_deleting_project_also_deletes_memberships(client, db_session):
     ).first()
 
     assert membership is None
+
+
+
+def test_creating_project_generates_activity_log(client, db_session):
+    token = register_and_login(client, "activitycreate@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.post(
+        "/api/v1/projects/",
+        headers=headers,
+        json={
+            "name": "Activity Test Project",
+            "description": "Testing project activity logging",
+        },
+    )
+
+    assert response.status_code == 201
+    project_id = response.json()["id"]
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter_by(
+            project_id=project_id,
+            action="PROJECT_CREATED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.description == 'Created project "Activity Test Project"'
+    assert activity.user_id is not None
+    assert activity.details["project_name"] == "Activity Test Project"
+    assert activity.details["description"] == "Testing project activity logging"
+
+
+def test_updating_project_generates_activity_log_with_changes(
+    client, db_session
+):
+    token = register_and_login(client, "activityupdate@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    create_response = client.post(
+        "/api/v1/projects/",
+        headers=headers,
+        json={
+            "name": "Original Project",
+            "description": "Original description",
+        },
+    )
+
+    project_id = create_response.json()["id"]
+
+    update_response = client.patch(
+        f"/api/v1/projects/{project_id}",
+        headers=headers,
+        json={
+            "name": "Updated Project",
+        },
+    )
+
+    assert update_response.status_code == 200
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter_by(
+            project_id=project_id,
+            action="PROJECT_UPDATED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["changes"]["name"]["old"] == "Original Project"
+    assert activity.details["changes"]["name"]["new"] == "Updated Project"
+
+
+def test_updating_project_without_changes_does_not_generate_activity_log(
+    client, db_session
+):
+    token = register_and_login(client, "activitynochange@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    create_response = client.post(
+        "/api/v1/projects/",
+        headers=headers,
+        json={
+            "name": "Unchanged Project",
+            "description": "Same description",
+        },
+    )
+
+    project_id = create_response.json()["id"]
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}",
+        headers=headers,
+        json={
+            "name": "Unchanged Project",
+        },
+    )
+
+    assert response.status_code == 200
+
+    update_logs = (
+        db_session.query(ActivityLog)
+        .filter_by(
+            project_id=project_id,
+            action="PROJECT_UPDATED",
+        )
+        .all()
+    )
+
+    assert len(update_logs) == 0
+
+
+def test_unauthorized_project_update_does_not_generate_activity_log(
+    client, db_session
+):
+    owner_token = register_and_login(
+        client, "activityowner@example.com"
+    )
+    outsider_token = register_and_login(
+        client, "activityoutsider@example.com"
+    )
+
+    create_response = client.post(
+        "/api/v1/projects/",
+        headers={"Authorization": f"Bearer {owner_token}"},
+        json={"name": "Protected Project"},
+    )
+
+    project_id = create_response.json()["id"]
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}",
+        headers={"Authorization": f"Bearer {outsider_token}"},
+        json={"name": "Unauthorized Change"},
+    )
+
+    assert response.status_code == 404
+
+    update_logs = (
+        db_session.query(ActivityLog)
+        .filter_by(
+            project_id=project_id,
+            action="PROJECT_UPDATED",
+        )
+        .all()
+    )
+
+    assert len(update_logs) == 0

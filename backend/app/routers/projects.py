@@ -1,17 +1,19 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.dependencies.auth import get_current_user
 from app.dependencies.database import get_db
+from app.dependencies.projects import (
+    get_project_membership,
+    require_project_roles,
+)
 from app.models.project import Project
 from app.models.project_member import ProjectMember, ProjectRole
 from app.models.user import User
-from app.schemas.projects import ProjectCreate, ProjectResponse
-from app.dependencies.projects import get_project_membership
-from app.dependencies.projects import require_project_roles
-from app.schemas.projects import ProjectUpdate
-
+from app.schemas.projects import ProjectCreate, ProjectResponse, ProjectUpdate
+from app.services.activity_service import create_activity_log
 
 
 router = APIRouter()
@@ -44,6 +46,19 @@ def create_project(
         )
 
         db.add(membership)
+
+        create_activity_log(
+            db=db,
+            project_id=project.id,
+            user_id=current_user.id,
+            action="PROJECT_CREATED",
+            description=f'Created project "{project.name}"',
+            details={
+                "project_name": project.name,
+                "description": project.description,
+            },
+        )
+
         db.commit()
         db.refresh(project)
 
@@ -51,12 +66,10 @@ def create_project(
 
     except SQLAlchemyError:
         db.rollback()
-
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not create project",
         )
-        
 
 
 @router.get("/", response_model=list[ProjectResponse])
@@ -95,7 +108,6 @@ def get_project_details(
     return project
 
 
-
 @router.patch("/{project_id}", response_model=ProjectResponse)
 def update_project(
     project_id: int,
@@ -115,14 +127,42 @@ def update_project(
 
     update_data = project_data.model_dump(exclude_unset=True)
 
-    for field, value in update_data.items():
-        setattr(project, field, value)
+    changes = {}
 
-    db.commit()
-    db.refresh(project)
+    for field, new_value in update_data.items():
+        old_value = getattr(project, field)
 
-    return project
+        if old_value != new_value:
+            changes[field] = {
+                "old": old_value,
+                "new": new_value,
+            }
+            setattr(project, field, new_value)
 
+    try:
+        if changes:
+            create_activity_log(
+                db=db,
+                project_id=project_id,
+                user_id=membership.user_id,
+                action="PROJECT_UPDATED",
+                description=f'Updated project "{project.name}"',
+                details={
+                    "changes": changes,
+                },
+            )
+
+        db.commit()
+        db.refresh(project)
+
+        return project
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not update project",
+        )
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
