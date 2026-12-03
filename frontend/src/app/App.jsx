@@ -12,7 +12,7 @@ import AppLayout from "../components/layout/AppLayout";
 import DashboardPage from "../features/dashboard/DashboardPage";
 import LoginPage from "../features/auth/LoginPage";
 import RegisterPage from "../features/auth/RegisterPage";
-
+import ProjectsPage from "../features/projects/ProjectsPage";
 import ProtectedRoute, {
   PublicOnlyRoute,
 } from "../features/auth/ProtectedRoute";
@@ -55,7 +55,7 @@ function App() {
 
               <Route
                 path="/projects"
-                element={<PlaceholderPage title="Projects" />}
+                element={<ProjectsPage />}
               />
 
               <Route
