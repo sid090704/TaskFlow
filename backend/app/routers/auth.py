@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from fastapi import Cookie, Header
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
-
+from app.core.config import COOKIE_SECURE
 from app.core.security import (
     create_access_token,
     generate_refresh_token,
@@ -31,6 +31,7 @@ CSRF_COOKIE_NAME = "csrf_token"
 AUTH_COOKIE_PATH = "/api/v1/auth"
 
 
+
 def set_auth_cookies(
     response: Response,
     refresh_token: str,
@@ -40,7 +41,7 @@ def set_auth_cookies(
         key=REFRESH_COOKIE_NAME,
         value=refresh_token,
         httponly=True,
-        secure=False,
+        secure=COOKIE_SECURE,
         samesite="lax",
         path=AUTH_COOKIE_PATH,
         max_age=7 * 24 * 60 * 60,
@@ -50,11 +51,12 @@ def set_auth_cookies(
         key=CSRF_COOKIE_NAME,
         value=csrf_token,
         httponly=False,
-        secure=False,
+        secure=COOKIE_SECURE,
         samesite="lax",
         path="/",
         max_age=7 * 24 * 60 * 60,
     )
+
 
 
 def validate_csrf_token(
@@ -150,10 +152,7 @@ def login_user(
     db.add(refresh_token_record)
     db.commit()
 
-    csrf_token = secrets.token_urlsafe(32)
-
-    # Development configuration: Secure=False because local HTTP is used.
-    # We will make this environment-dependent before deployment.
+    
     csrf_token = secrets.token_urlsafe(32)
 
     set_auth_cookies(
@@ -346,7 +345,7 @@ def logout_user(
     response.delete_cookie(
         key=REFRESH_COOKIE_NAME,
         path=AUTH_COOKIE_PATH,
-        secure=False,
+        secure=COOKIE_SECURE,
         httponly=True,
         samesite="lax",
     )
@@ -354,7 +353,7 @@ def logout_user(
     response.delete_cookie(
         key=CSRF_COOKIE_NAME,
         path="/",
-        secure=False,
+        secure=COOKIE_SECURE,
         httponly=False,
         samesite="lax",
     )
