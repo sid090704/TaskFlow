@@ -540,3 +540,33 @@
     font-size: 10px;
   }
 }
+
+.profile-dropdown a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-logout-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-danger);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-logout-button:hover {
+  background: var(--color-danger-bg);
+}
+
+.profile-logout-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

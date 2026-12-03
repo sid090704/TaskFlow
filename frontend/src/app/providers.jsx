@@ -1,8 +1,11 @@
+import {
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "../features/auth/AuthContext";
 
-// Create one QueryClient for the entire application.
-// It manages server data caching, refetching and request state.
+// One QueryClient for the entire application.
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -16,7 +19,9 @@ const queryClient = new QueryClient({
 function AppProviders({ children }) {
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <AuthProvider>
+        {children}
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -1,0 +1,151 @@
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 35px 20px 20px;
+  background:
+    radial-gradient(circle at 50% 15%, #efedff 0, transparent 40%),
+    var(--color-bg);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 440px;
+  margin: 65px auto 45px;
+  padding: 35px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.auth-heading {
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.auth-heading h1 {
+  margin-bottom: 8px;
+  font-size: 25px;
+}
+
+.auth-heading p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.auth-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-input-wrapper > svg {
+  position: absolute;
+  left: 13px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.auth-input {
+  padding-left: 40px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.password-toggle:hover {
+  color: var(--color-primary);
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: 11px;
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 5px;
+}
+
+.auth-switch {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 12px;
+}
+
+.auth-switch a {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+.auth-name-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+
+.auth-footer {
+  margin-top: auto;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 520px) {
+  .auth-container {
+    margin-top: 40px;
+    padding: 25px 20px;
+  }
+
+  .auth-name-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.auth-error-message,
+.auth-success-message {
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.auth-error-message {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.auth-success-message {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
