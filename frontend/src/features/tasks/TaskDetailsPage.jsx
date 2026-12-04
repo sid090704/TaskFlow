@@ -328,10 +328,7 @@ function TaskDetailsPage() {
                             <p>Update the task information and workflow status.</p>
                         </div>
                     </div>
-                    <CommentsSection
-                        projectId={projectId}
-                        taskId={taskId}
-                    />
+
 
                     <form
                         className="td-form"
@@ -498,6 +495,7 @@ function TaskDetailsPage() {
                     </form>
                 </section>
 
+
                 <aside className="td-side-card">
                     <h3>Task information</h3>
 
@@ -532,6 +530,10 @@ function TaskDetailsPage() {
                     </p>
                 </aside>
             </div>
+            <CommentsSection
+                projectId={projectId}
+                taskId={taskId}
+            />
         </div>
     );
 }
