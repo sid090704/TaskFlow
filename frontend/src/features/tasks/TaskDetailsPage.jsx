@@ -19,7 +19,7 @@ import {
     UserRound,
 } from "lucide-react";
 import AttachmentsSection from "../attachments/AttachmentsSection";
-
+import TaskLabelsSection from "../labels/TaskLabelsSection";
 import { useAuth } from "../auth/AuthContext";
 import {
     deleteTask,
@@ -531,6 +531,12 @@ function TaskDetailsPage() {
                     </p>
                 </aside>
             </div>
+            <TaskLabelsSection
+                projectId={projectId}
+                taskId={taskId}
+                task={task}
+            />
+            
             <CommentsSection
                 projectId={projectId}
                 taskId={taskId}

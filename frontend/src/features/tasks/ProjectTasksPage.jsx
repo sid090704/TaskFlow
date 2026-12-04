@@ -20,7 +20,7 @@ import {
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-
+import ProjectLabelsPanel from "../labels/ProjectLabelsPanel";
 import {
     createTask,
     getTaskMembers,
@@ -123,6 +123,21 @@ function TaskCard({ task, members, projectId, onStatusChange }) {
                 <p className="task-card-description">
                     {task.description}
                 </p>
+            )}
+            {task.labels?.length > 0 && (
+                <div className="task-card-labels">
+                    {task.labels.map((label) => (
+                        <span
+                            key={label.id}
+                            className="label-pill"
+                            style={{
+                                "--label-color": label.color || "#64748B",
+                            }}
+                        >
+                            {label.name}
+                        </span>
+                    ))}
+                </div>
             )}
             <Link
                 className="task-open-link"
@@ -549,6 +564,10 @@ function ProjectTasksPage() {
                     {filteredTasks.length === 1 ? "task" : "tasks"}
                 </span>
             </div>
+            <ProjectLabelsPanel
+                projectId={projectId}
+                members={members}
+            />
 
             {statusError && (
                 <div className="task-board-error">

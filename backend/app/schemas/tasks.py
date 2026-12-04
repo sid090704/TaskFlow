@@ -8,7 +8,7 @@ from pydantic import (
 )
 
 from app.models.task import TaskPriority, TaskStatus
-
+from app.schemas.labels import LabelResponse
 
 class TaskCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
@@ -41,7 +41,7 @@ class TaskResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     completed_at: datetime | None
-
+    labels: list[LabelResponse] = []
     model_config = ConfigDict(from_attributes=True)
 
 

@@ -621,3 +621,10 @@
 .task-open-link:hover {
   text-decoration: underline;
 }
+
+.task-card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
