@@ -425,7 +425,7 @@ function TaskDetailsPage() {
               <div>
                 <UserRound size={15} />
                 <span>
-                  Created by user #{task.creator_id}
+                  Created by {task.creator.first_name} {task.creator.last_name}
                 </span>
               </div>
               <div>

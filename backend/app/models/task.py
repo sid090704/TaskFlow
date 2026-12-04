@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.comment import Comment
     from app.models.label import Label
     from app.models.attachment import Attachment
+    from app.models.user import User
 
 
 class TaskStatus(str, Enum):
@@ -74,6 +75,10 @@ class Task(Base):
         ForeignKey("users.id"),
         nullable=False,
         index=True,
+    )
+    creator: Mapped["User"] = relationship(
+    foreign_keys=[creator_id],
+    lazy="joined",
     )
 
     assignee_id: Mapped[int | None] = mapped_column(

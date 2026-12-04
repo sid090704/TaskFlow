@@ -373,3 +373,31 @@ def test_unchanged_comment_does_not_create_activity_log(
     )
 
     assert activity_count == 0
+    
+def test_comment_response_includes_author_details(client):
+    token = register_and_login(
+        client, "commentauthor@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    comment = create_comment(
+        client, token, project_id, task_id
+    )
+
+    assert comment["user_id"] == comment["author"]["id"]
+    assert comment["author"]["first_name"] == "Test"
+    assert comment["author"]["last_name"] == "User"
+
+    # Verify the comment-list response too.
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/comments/",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+
+    listed_comment = response.json()[0]
+
+    assert listed_comment["author"]["id"] == comment["user_id"]
+    assert listed_comment["author"]["first_name"] == "Test"

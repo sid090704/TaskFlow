@@ -9,6 +9,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.task import Task
+    from app.models.user import User
 
 
 class Comment(Base):
@@ -49,3 +50,7 @@ class Comment(Base):
     task: Mapped["Task"] = relationship(
         back_populates="comments"
     )
+    author: Mapped["User"] = relationship(
+    foreign_keys=[user_id],
+    lazy="joined",
+)

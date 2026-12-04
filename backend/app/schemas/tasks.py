@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from pydantic import (
@@ -19,6 +18,15 @@ class TaskCreate(BaseModel):
     due_date: datetime | None = None
 
 
+class TaskCreatorResponse(BaseModel):
+    id: int
+    first_name: str
+    last_name: str
+    avatar_url: str | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class TaskResponse(BaseModel):
     id: int
     project_id: int
@@ -27,6 +35,7 @@ class TaskResponse(BaseModel):
     status: TaskStatus
     priority: TaskPriority
     creator_id: int
+    creator: TaskCreatorResponse
     assignee_id: int | None
     due_date: datetime | None
     created_at: datetime

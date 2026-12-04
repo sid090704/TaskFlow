@@ -947,3 +947,29 @@ def test_task_assignee_can_be_set_to_null(client):
 
     assert response.status_code == 200
     assert response.json()["assignee_id"] is None
+
+def test_task_response_includes_creator_details(client):
+    token = register_and_login(
+        client, "taskcreator@example.com"
+    )
+    project_id = create_project(client, token)
+
+    task = create_task(client, token, project_id)
+
+    assert task["creator_id"] is not None
+    assert task["creator"]["id"] == task["creator_id"]
+    assert task["creator"]["first_name"] == "Test"
+    assert task["creator"]["last_name"] == "User"
+
+    # Also verify the task-list response.
+    response = client.get(
+        f"/api/v1/projects/{project_id}/tasks/",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+
+    listed_task = response.json()["items"][0]
+
+    assert listed_task["creator"]["id"] == task["creator_id"]
+    assert listed_task["creator"]["first_name"] == "Test"
