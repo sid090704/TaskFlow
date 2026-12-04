@@ -18,6 +18,7 @@ import {
     Trash2,
     UserRound,
 } from "lucide-react";
+import AttachmentsSection from "../attachments/AttachmentsSection";
 
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -531,6 +532,11 @@ function TaskDetailsPage() {
                 </aside>
             </div>
             <CommentsSection
+                projectId={projectId}
+                taskId={taskId}
+            />
+
+            <AttachmentsSection
                 projectId={projectId}
                 taskId={taskId}
             />

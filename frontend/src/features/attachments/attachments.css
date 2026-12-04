@@ -1,0 +1,259 @@
+.attachments-card {
+  margin-top: 22px;
+  padding: 23px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+}
+
+.attachments-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.attachments-heading-icon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--color-primary);
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 11px;
+}
+
+.attachments-heading h2 {
+  margin: 0 0 4px;
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.attachments-heading p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.attachments-count {
+  display: grid;
+  min-width: 25px;
+  height: 25px;
+  margin-left: auto;
+  padding: 0 7px;
+  place-items: center;
+  color: var(--color-primary);
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.attachment-upload-area {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 19px 0 8px;
+}
+
+.attachment-file-input {
+  display: none;
+}
+
+.attachment-upload-area button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.attachment-selected-file {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.attachment-selected-file span {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-selected-file small {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.attachment-hint {
+  margin: 4px 0 12px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+}
+
+.attachment-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  color: #b64242;
+  background: #fff0f0;
+  border: 1px solid #f4d0d0;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.attachments-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.attachment-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.attachment-file-icon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--color-primary);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+}
+
+.attachment-file-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.attachment-file-info strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-file-info span {
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.attachment-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.attachment-actions button {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.attachment-actions button:hover {
+  color: var(--color-primary);
+  background: var(--color-bg);
+}
+
+.attachment-actions button.attachment-delete:hover {
+  color: #bd4141;
+  background: #fff0f0;
+}
+
+.attachment-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.attachments-empty,
+.attachments-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 145px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  font-size: 11px;
+}
+
+.attachments-empty strong {
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.attachments-empty span {
+  font-size: 11px;
+}
+
+.attachments-state-error {
+  color: #bd4141;
+}
+
+.attachments-spin {
+  animation: attachments-spin 1s linear infinite;
+}
+
+@keyframes attachments-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .attachments-card {
+    padding: 17px;
+  }
+
+  .attachment-upload-area {
+    align-items: stretch;
+  }
+
+  .attachment-upload-area button {
+    flex: 1;
+  }
+
+  .attachment-selected-file {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .attachment-item {
+    gap: 8px;
+  }
+
+  .attachment-file-info span {
+    line-height: 1.6;
+  }
+}
