@@ -4,6 +4,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 
 import {
   Bell,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../features/auth/AuthContext";
+import { getNotifications } from "../../features/notifications/notificationApi";
 
 const pageTitles = {
   "/dashboard": "Dashboard",
@@ -34,13 +36,25 @@ function Topbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  const { data: notifications = [] } = useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => getNotifications(),
+    staleTime: 30 * 1000,
+    refetchInterval: 60 * 1000,
+  });
+
+  const unreadCount = notifications.filter(
+    (notification) => !notification.is_read
+  ).length;
+
   const pageTitle = pageTitles[location.pathname] || "TaskFlow";
 
   const fullName = user
     ? `${user.first_name} ${user.last_name}`
     : "User";
 
-  const avatarInitial = user?.first_name?.charAt(0)?.toUpperCase() || "U";
+  const avatarInitial =
+    user?.first_name?.charAt(0)?.toUpperCase() || "U";
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -48,8 +62,6 @@ function Topbar() {
     try {
       await logout();
     } catch (error) {
-      // AuthContext clears local authentication even if
-      // the backend logout request fails.
       console.error("Logout request failed:", error);
     } finally {
       setIsLoggingOut(false);
@@ -93,10 +105,20 @@ function Topbar() {
 
         <Link
           to="/notifications"
-          className="topbar-icon-button"
-          aria-label="Notifications"
+          className="topbar-icon-button topbar-notifications-link"
+          aria-label={
+            unreadCount > 0
+              ? `${unreadCount} unread notifications`
+              : "Notifications"
+          }
         >
           <Bell size={19} />
+
+          {unreadCount > 0 && (
+            <span className="topbar-notification-badge">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
         </Link>
 
         <div className="profile-menu-container">
@@ -135,7 +157,6 @@ function Topbar() {
                 disabled={isLoggingOut}
               >
                 <LogOut size={15} />
-
                 {isLoggingOut ? "Signing out..." : "Sign out"}
               </button>
             </div>
@@ -171,6 +192,7 @@ function Topbar() {
             onClick={() => setMobileMenuOpen(false)}
           >
             Notifications
+            {unreadCount > 0 && ` (${unreadCount})`}
           </Link>
 
           <Link

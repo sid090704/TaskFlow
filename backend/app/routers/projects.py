@@ -13,6 +13,7 @@ from app.models.project import Project
 from app.models.project_member import ProjectMember, ProjectRole
 from app.models.user import User
 from app.services.activity_service import create_activity_log
+from app.services.notification_service import create_notification
 
 from app.schemas.projects import (
     ProjectCreate,
@@ -158,6 +159,31 @@ def update_project(
                     "changes": changes,
                 },
             )
+                        # Notify every other project member about project changes.
+        if changes:
+            project_members = (
+                db.query(ProjectMember.user_id)
+                .filter(
+                    ProjectMember.project_id == project_id,
+                    ProjectMember.user_id != membership.user_id,
+                )
+                .all()
+                )
+
+            changed_fields = ", ".join(sorted(changes.keys()))
+
+            for (recipient_id,) in project_members:
+                create_notification(
+                    db=db,
+                    user_id=recipient_id,
+                    actor_id=membership.user_id,
+                    project_id=project_id,
+                    notification_type="PROJECT_UPDATED",
+                    message=(
+                        f'Project "{project.name}" was updated. '
+                        f"Changed: {changed_fields}."
+                    ),
+                )
 
         db.commit()
         db.refresh(project)
@@ -307,6 +333,21 @@ def add_project_member(
                 "role": member_data.role.value,
             },
         )
+        project = db.query(Project).filter(
+            Project.id == project_id
+        ).first()
+
+        create_notification(
+            db=db,
+            user_id=user.id,
+            actor_id=membership.user_id,
+            project_id=project_id,
+            notification_type="PROJECT_MEMBER_ADDED",
+            message=(
+                f'You were added to project "{project.name}" '
+                f"with the {member_data.role.value} role."
+            ),
+        )
 
         db.commit()
         db.refresh(new_membership)
@@ -402,6 +443,22 @@ def update_project_member_role(
                 "new_role": role_data.role.value,
             },
         )
+        project = db.query(Project).filter(
+            Project.id == project_id
+        ).first()
+
+        create_notification(
+            db=db,
+            user_id=user_id,
+            actor_id=membership.user_id,
+            project_id=project_id,
+            notification_type="PROJECT_MEMBER_ROLE_CHANGED",
+            message=(
+                f'Your role in project "{project.name}" '
+                f"was changed from {old_role.value} "
+                f"to {role_data.role.value}."
+            ),
+        )
 
         db.commit()
         db.refresh(target_membership)
@@ -482,6 +539,22 @@ def remove_project_member(
                 "previous_role": target_membership.role.value,
             },
         )
+        
+        project = db.query(Project).filter(
+            Project.id == project_id
+        ).first()
+
+        create_notification(
+            db=db,
+            user_id=user_id,
+            actor_id=membership.user_id,
+            project_id=project_id,
+            notification_type="PROJECT_MEMBER_REMOVED",
+            message=(
+                f'You were removed from project "{project.name}".'
+            ),
+        )
+        
 
         db.delete(target_membership)
         db.commit()

@@ -15,6 +15,7 @@ import RegisterPage from "../features/auth/RegisterPage";
 import ProjectsPage from "../features/projects/ProjectsPage";
 import ProjectTasksPage from "../features/tasks/ProjectTasksPage";
 import TaskDetailsPage from "../features/tasks/TaskDetailsPage";
+import NotificationsPage from "../features/notifications/NotificationsPage";
 
 import ProtectedRoute, {
   PublicOnlyRoute,
@@ -81,7 +82,7 @@ function App() {
 
               <Route
                 path="/notifications"
-                element={<PlaceholderPage title="Notifications" />}
+                element={<NotificationsPage />}
               />
 
               <Route

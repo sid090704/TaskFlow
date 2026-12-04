@@ -2,7 +2,7 @@
 from app.models.project import Project
 from app.models.project_member import ProjectMember, ProjectRole
 from app.models.activity_log import ActivityLog
-
+from app.models.notification import Notification
 
 def register_and_login(client, email="projectuser@example.com"):
     """Create a test user and return their access token."""
@@ -884,3 +884,199 @@ def test_project_description_can_be_set_to_null(client):
 
     assert response.status_code == 200
     assert response.json()["description"] is None
+
+
+def test_adding_project_member_creates_notification(client, db_session):
+    owner_token = register_and_login(client, "notifyaddowner@example.com")
+    member_token = register_and_login(client, "notifyaddmember@example.com")
+
+    owner_headers = {"Authorization": f"Bearer {owner_token}"}
+    member_headers = {"Authorization": f"Bearer {member_token}"}
+
+    project = client.post(
+        "/api/v1/projects/",
+        headers=owner_headers,
+        json={"name": "Notification Add Project"},
+    ).json()
+
+    member = client.get(
+        "/api/v1/users/me",
+        headers=member_headers,
+    ).json()
+
+    response = client.post(
+        f"/api/v1/projects/{project['id']}/members",
+        headers=owner_headers,
+        json={"email": member["email"], "role": "MEMBER"},
+    )
+
+    assert response.status_code == 201
+
+    notification = (
+        db_session.query(Notification)
+        .filter_by(
+            user_id=member["id"],
+            notification_type="PROJECT_MEMBER_ADDED",
+        )
+        .first()
+    )
+
+    assert notification is not None
+    assert notification.project_id == project["id"]
+    assert notification.actor_id is not None
+    assert "Notification Add Project" in notification.message
+    assert "MEMBER" in notification.message
+
+
+def test_changing_member_role_creates_notification(client, db_session):
+    owner_token = register_and_login(client, "notifyroleowner@example.com")
+    member_token = register_and_login(client, "notifyrolemember@example.com")
+
+    owner_headers = {"Authorization": f"Bearer {owner_token}"}
+    member_headers = {"Authorization": f"Bearer {member_token}"}
+
+    project = client.post(
+        "/api/v1/projects/",
+        headers=owner_headers,
+        json={"name": "Notification Role Project"},
+    ).json()
+
+    member = client.get(
+        "/api/v1/users/me",
+        headers=member_headers,
+    ).json()
+
+    client.post(
+        f"/api/v1/projects/{project['id']}/members",
+        headers=owner_headers,
+        json={"email": member["email"], "role": "MEMBER"},
+    )
+
+    response = client.patch(
+        f"/api/v1/projects/{project['id']}/members/{member['id']}",
+        headers=owner_headers,
+        json={"role": "MANAGER"},
+    )
+
+    assert response.status_code == 200
+
+    notification = (
+        db_session.query(Notification)
+        .filter_by(
+            user_id=member["id"],
+            notification_type="PROJECT_MEMBER_ROLE_CHANGED",
+        )
+        .first()
+    )
+
+    assert notification is not None
+    assert notification.project_id == project["id"]
+    assert "MEMBER" in notification.message
+    assert "MANAGER" in notification.message
+
+
+def test_removing_project_member_creates_notification(client, db_session):
+    owner_token = register_and_login(client, "notifyremoveowner@example.com")
+    member_token = register_and_login(client, "notifyremovemember@example.com")
+
+    owner_headers = {"Authorization": f"Bearer {owner_token}"}
+    member_headers = {"Authorization": f"Bearer {member_token}"}
+
+    project = client.post(
+        "/api/v1/projects/",
+        headers=owner_headers,
+        json={"name": "Notification Remove Project"},
+    ).json()
+
+    member = client.get(
+        "/api/v1/users/me",
+        headers=member_headers,
+    ).json()
+
+    client.post(
+        f"/api/v1/projects/{project['id']}/members",
+        headers=owner_headers,
+        json={"email": member["email"]},
+    )
+
+    response = client.delete(
+        f"/api/v1/projects/{project['id']}/members/{member['id']}",
+        headers=owner_headers,
+    )
+
+    assert response.status_code == 204
+
+    notification = (
+        db_session.query(Notification)
+        .filter_by(
+            user_id=member["id"],
+            notification_type="PROJECT_MEMBER_REMOVED",
+        )
+        .first()
+    )
+
+    assert notification is not None
+    assert notification.project_id == project["id"]
+    assert "Notification Remove Project" in notification.message
+
+
+def test_project_update_notifies_other_members_only(client, db_session):
+    owner_token = register_and_login(client, "notifyupdateowner@example.com")
+    member_token = register_and_login(client, "notifyupdatemember@example.com")
+
+    owner_headers = {"Authorization": f"Bearer {owner_token}"}
+    member_headers = {"Authorization": f"Bearer {member_token}"}
+
+    project = client.post(
+        "/api/v1/projects/",
+        headers=owner_headers,
+        json={"name": "Notification Update Project"},
+    ).json()
+
+    owner = client.get(
+        "/api/v1/users/me",
+        headers=owner_headers,
+    ).json()
+
+    member = client.get(
+        "/api/v1/users/me",
+        headers=member_headers,
+    ).json()
+
+    client.post(
+        f"/api/v1/projects/{project['id']}/members",
+        headers=owner_headers,
+        json={"email": member["email"]},
+    )
+
+    response = client.patch(
+        f"/api/v1/projects/{project['id']}",
+        headers=owner_headers,
+        json={"name": "Updated Notification Project"},
+    )
+
+    assert response.status_code == 200
+
+    member_notification = (
+        db_session.query(Notification)
+        .filter_by(
+            user_id=member["id"],
+            project_id=project["id"],
+            notification_type="PROJECT_UPDATED",
+        )
+        .first()
+    )
+
+    owner_notification = (
+        db_session.query(Notification)
+        .filter_by(
+            user_id=owner["id"],
+            project_id=project["id"],
+            notification_type="PROJECT_UPDATED",
+        )
+        .first()
+    )
+
+    assert member_notification is not None
+    assert "Updated Notification Project" in member_notification.message
+    assert owner_notification is None
