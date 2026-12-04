@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -6,13 +7,20 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  Activity,
   Bell,
   Check,
   CheckCheck,
   ClipboardList,
+  Flag,
   FolderKanban,
   LoaderCircle,
+  MessageCircle,
+  Pencil,
   RefreshCw,
+  ShieldCheck,
+  UserMinus,
+  UserPlus,
 } from "lucide-react";
 
 import {
@@ -22,6 +30,84 @@ import {
 } from "./notificationApi";
 
 import "./notifications.css";
+
+const notificationTypes = {
+  PROJECT_UPDATED: {
+    title: "Project updated",
+    category: "Project",
+    icon: Pencil,
+    color: "project",
+  },
+  PROJECT_MEMBER_ADDED: {
+    title: "Added to project",
+    category: "Membership",
+    icon: UserPlus,
+    color: "membership",
+  },
+  PROJECT_MEMBER_REMOVED: {
+    title: "Removed from project",
+    category: "Membership",
+    icon: UserMinus,
+    color: "membership",
+  },
+  PROJECT_MEMBER_ROLE_CHANGED: {
+    title: "Project role changed",
+    category: "Membership",
+    icon: ShieldCheck,
+    color: "membership",
+  },
+  TASK_ASSIGNED: {
+    title: "Task assigned",
+    category: "Task",
+    icon: ClipboardList,
+    color: "task",
+  },
+  TASK_STATUS_CHANGED: {
+    title: "Task status changed",
+    category: "Task",
+    icon: Activity,
+    color: "task",
+  },
+  TASK_PRIORITY_CHANGED: {
+    title: "Task priority changed",
+    category: "Task",
+    icon: Flag,
+    color: "task",
+  },
+  COMMENT_CREATED: {
+    title: "New comment",
+    category: "Comment",
+    icon: MessageCircle,
+    color: "comment",
+  },
+};
+
+function getNotificationMeta(notification) {
+  const config = notificationTypes[notification.notification_type];
+
+  if (config) {
+    return config;
+  }
+
+  const fallbackTitle = notification.notification_type
+    ? notification.notification_type
+        .toLowerCase()
+        .split("_")
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ")
+    : "Notification";
+
+  return {
+    title: fallbackTitle,
+    category: notification.task_id
+      ? "Task"
+      : notification.project_id
+        ? "Project"
+        : "General",
+    icon: Bell,
+    color: "general",
+  };
+}
 
 function formatNotificationDate(value) {
   if (!value) return "";
@@ -37,18 +123,6 @@ function formatNotificationDate(value) {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
-}
-
-function getNotificationIcon(notification) {
-  if (notification.task_id) {
-    return <ClipboardList size={19} />;
-  }
-
-  if (notification.project_id) {
-    return <FolderKanban size={19} />;
-  }
-
-  return <Bell size={19} />;
 }
 
 function getNotificationDestination(notification) {
@@ -117,7 +191,6 @@ function NotificationsPage() {
       try {
         await markReadMutation.mutateAsync(notification.id);
       } catch {
-        // Keep the user on the page if marking as read fails.
         return;
       }
     }
@@ -217,19 +290,14 @@ function NotificationsPage() {
 
       {isLoading ? (
         <div className="notifications-state">
-          <LoaderCircle
-            size={28}
-            className="notification-spinning"
-          />
+          <LoaderCircle size={28} className="notification-spinning" />
           <p>Loading your notifications...</p>
         </div>
       ) : isError ? (
         <div className="notifications-state notifications-error">
           <Bell size={28} />
           <h3>Couldn't load notifications</h3>
-          <p>
-            Something went wrong while fetching your notifications.
-          </p>
+          <p>Something went wrong while fetching your notifications.</p>
           <button type="button" onClick={() => refetch()}>
             Try again
           </button>
@@ -269,8 +337,9 @@ function NotificationsPage() {
       ) : (
         <div className="notifications-list">
           {filteredNotifications.map((notification) => {
-            const destination =
-              getNotificationDestination(notification);
+            const destination = getNotificationDestination(notification);
+            const meta = getNotificationMeta(notification);
+            const NotificationIcon = meta.icon;
 
             return (
               <div
@@ -279,17 +348,27 @@ function NotificationsPage() {
                   notification.is_read ? "is-read" : "is-unread"
                 }`}
               >
-                <div className="notification-item-icon">
-                  {getNotificationIcon(notification)}
+                <div
+                  className={`notification-item-icon notification-icon-${meta.color}`}
+                >
+                  <NotificationIcon size={19} />
                 </div>
 
                 <button
                   type="button"
                   className="notification-content"
-                  onClick={() =>
-                    handleNotificationClick(notification)
-                  }
+                  onClick={() => handleNotificationClick(notification)}
                 >
+                  <span className="notification-title-row">
+                    <span className="notification-title">{meta.title}</span>
+                    <span className={`notification-category category-${meta.color}`}>
+                      {meta.category}
+                    </span>
+                    {!notification.is_read && (
+                      <span className="notification-unread-dot" />
+                    )}
+                  </span>
+
                   <span className="notification-message">
                     {notification.message}
                   </span>
@@ -313,9 +392,7 @@ function NotificationsPage() {
                       title="Mark as read"
                       aria-label="Mark notification as read"
                       disabled={markReadMutation.isPending}
-                      onClick={() =>
-                        markReadMutation.mutate(notification.id)
-                      }
+                      onClick={() => markReadMutation.mutate(notification.id)}
                     >
                       <Check size={17} />
                     </button>

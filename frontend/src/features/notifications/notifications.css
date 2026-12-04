@@ -1,3 +1,4 @@
+
 .notifications-page {
   width: 100%;
   max-width: 1100px;
@@ -191,8 +192,31 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 11px;
+}
+
+.notification-icon-project {
   background: #eeedff;
   color: #635bdb;
+}
+
+.notification-icon-membership {
+  background: #e9f5ff;
+  color: #2876b9;
+}
+
+.notification-icon-task {
+  background: #eaf7ef;
+  color: #27804c;
+}
+
+.notification-icon-comment {
+  background: #fff3e8;
+  color: #c27632;
+}
+
+.notification-icon-general {
+  background: #f0f0f4;
+  color: #696979;
 }
 
 .notification-content {
@@ -201,7 +225,7 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 7px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -209,13 +233,70 @@
   cursor: pointer;
 }
 
+.notification-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notification-title {
+  color: var(--color-text, #29293d);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.notification-category {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.category-project {
+  background: #eeedff;
+  color: #5b52ca;
+}
+
+.category-membership {
+  background: #e9f5ff;
+  color: #2876b9;
+}
+
+.category-task {
+  background: #eaf7ef;
+  color: #27804c;
+}
+
+.category-comment {
+  background: #fff3e8;
+  color: #b96b2b;
+}
+
+.category-general {
+  background: #f0f0f4;
+  color: #696979;
+}
+
+.notification-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #635bdb;
+}
+
 .notification-message {
   color: var(--color-text, #29293d);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
+.notification-item.is-read .notification-title,
 .notification-item.is-read .notification-message {
   color: var(--color-text-muted, #77778a);
   font-weight: 500;
@@ -227,7 +308,7 @@
 }
 
 .notification-view-link {
-  margin-top: 2px;
+  margin-top: 1px;
   color: #5c53d2;
   font-size: 12px;
   font-weight: 650;
