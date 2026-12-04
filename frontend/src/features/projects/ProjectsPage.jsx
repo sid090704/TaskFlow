@@ -15,6 +15,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import { useNavigate } from "react-router-dom";
+
 import { getProjects, createProject } from "./projectApi";
 import "./projects.css";
 
@@ -146,6 +148,7 @@ function CreateProjectModal({ onClose, onCreate, isCreating }) {
 function ProjectsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const navigate = useNavigate();
 
   const queryClient = useQueryClient();
 
@@ -320,8 +323,7 @@ function ProjectsPage() {
                   type="button"
                   className="project-open-button"
                   aria-label={`Open ${project.name}`}
-                  title="Project details will be available in the next phase"
-                  disabled
+                  onClick={() => navigate(`/projects/${project.id}`)}
                 >
                   <ArrowUpRight size={17} />
                 </button>

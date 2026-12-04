@@ -9,6 +9,7 @@ import AppProviders from "./providers";
 
 import AppLayout from "../components/layout/AppLayout";
 
+import ProjectDetailsPage from "../features/projects/ProjectDetailsPage";
 import DashboardPage from "../features/dashboard/DashboardPage";
 import LoginPage from "../features/auth/LoginPage";
 import RegisterPage from "../features/auth/RegisterPage";
@@ -52,7 +53,10 @@ function App() {
                 path="/dashboard"
                 element={<DashboardPage />}
               />
-
+              <Route
+                path="/projects/:projectId"
+                element={<ProjectDetailsPage />}
+              />
               <Route
                 path="/projects"
                 element={<ProjectsPage />}

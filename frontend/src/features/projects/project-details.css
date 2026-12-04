@@ -1,0 +1,498 @@
+
+.project-details-page {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.pd-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 25px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pd-back-link:hover {
+  color: var(--color-primary);
+}
+
+.pd-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 27px;
+}
+
+.pd-heading-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 17px;
+  min-width: 0;
+}
+
+.pd-project-icon {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  border-radius: var(--radius-lg);
+}
+
+.pd-heading-copy {
+  min-width: 0;
+}
+
+.pd-heading-copy h1 {
+  margin-bottom: 7px;
+  overflow-wrap: anywhere;
+}
+
+.pd-heading-copy > p {
+  margin-bottom: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pd-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.pd-heading-actions .btn {
+  white-space: nowrap;
+}
+
+.pd-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 32px;
+}
+
+.pd-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 19px 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.pd-info-card span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.pd-info-card strong {
+  color: var(--color-text);
+  font-size: 17px;
+}
+
+.pd-role-value {
+  font-size: 14px !important;
+}
+
+.pd-members-section {
+  margin-top: 10px;
+}
+
+.pd-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 17px;
+}
+
+.pd-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pd-section-title > svg {
+  color: var(--color-primary);
+}
+
+.pd-section-title h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.pd-section-header > div > p {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.pd-member-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pd-members-card {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.pd-member-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 78px;
+  padding: 14px 19px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pd-member-row:last-child {
+  border-bottom: none;
+}
+
+.pd-member-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pd-member-identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pd-member-identity strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-member-identity span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-member-role {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 125px;
+}
+
+.pd-member-role select {
+  max-width: 135px;
+  padding: 7px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pd-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: var(--radius-full);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pd-role-owner {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.pd-role-manager {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.pd-role-member {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.pd-remove-button,
+.pd-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-sm);
+}
+
+.pd-remove-button {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.pd-remove-button:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.pd-state {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.pd-state h2 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.pd-state p {
+  max-width: 420px;
+  font-size: 13px;
+}
+
+.pd-error-state > svg {
+  color: var(--color-danger);
+}
+
+.pd-empty-members {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  color: var(--color-text-muted);
+  gap: 8px;
+}
+
+.pd-empty-members p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.pd-alert {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.pd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+}
+
+.pd-modal {
+  width: 100%;
+  max-width: 470px;
+  padding: 25px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+.pd-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.pd-modal-header h2 {
+  margin-bottom: 6px;
+  font-size: 19px;
+}
+
+.pd-modal-header p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.pd-icon-button {
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+}
+
+.pd-icon-button:hover {
+  background: var(--color-bg);
+}
+
+.pd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 19px;
+}
+
+.pd-field label {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pd-field input,
+.pd-field textarea,
+.pd-field select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.pd-field input:focus,
+.pd-field textarea:focus,
+.pd-field select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(98, 84, 231, 0.1);
+}
+
+.pd-field textarea {
+  resize: vertical;
+}
+
+.pd-field-error {
+  color: var(--color-danger);
+  font-size: 11px;
+}
+
+.pd-form-hint {
+  margin: -5px 0 18px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pd-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.pd-modal-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pd-spin {
+  animation: pd-spin 1s linear infinite;
+}
+
+@keyframes pd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 750px) {
+  .pd-heading {
+    flex-direction: column;
+  }
+
+  .pd-heading-actions {
+    width: 100%;
+  }
+
+  .pd-heading-actions .btn {
+    flex: 1;
+  }
+
+  .pd-info-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .pd-section-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 520px) {
+  .pd-member-row {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .pd-member-identity {
+    flex-basis: calc(100% - 55px);
+  }
+
+  .pd-member-role {
+    justify-content: flex-start;
+    margin-left: 50px;
+  }
+
+  .pd-remove-button {
+    margin-left: auto;
+  }
+
+  .pd-modal {
+    padding: 20px;
+  }
+}
