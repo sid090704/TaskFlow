@@ -1,6 +1,7 @@
+
 import api from "../../services/api";
 
-export async function getProjectTasks(projectId) {
+export async function getProjectTasks(projectId, filters = {}) {
   const response = await api.get(
     `/projects/${projectId}/tasks`,
     {
@@ -9,6 +10,7 @@ export async function getProjectTasks(projectId) {
         limit: 100,
         sort_by: "created_at",
         sort_order: "desc",
+        ...filters,
       },
     }
   );

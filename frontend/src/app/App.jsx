@@ -7,7 +7,7 @@ import {
 
 import AppProviders from "./providers";
 import AppLayout from "../components/layout/AppLayout";
-
+import MyTasksPage from "../features/tasks/MyTasksPage";
 import ProjectDetailsPage from "../features/projects/ProjectDetailsPage";
 import DashboardPage from "../features/dashboard/DashboardPage";
 import LoginPage from "../features/auth/LoginPage";
@@ -77,7 +77,7 @@ function App() {
 
               <Route
                 path="/tasks"
-                element={<PlaceholderPage title="My Tasks" />}
+                element={<MyTasksPage />}
               />
 
               <Route

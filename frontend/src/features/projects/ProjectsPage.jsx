@@ -294,7 +294,7 @@ function ProjectsPage() {
       {!isLoading && !isError && filteredProjects.length > 0 && (
         <div className="projects-grid">
           {filteredProjects.map((project) => (
-            <article className="project-card" key={project.id}>
+            <article className="project-card " key={project.id}>
               <div className="project-card-top">
                 <div className="project-card-icon">
                   <FolderKanban size={21} />
