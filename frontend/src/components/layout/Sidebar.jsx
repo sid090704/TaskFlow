@@ -1,3 +1,4 @@
+
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -7,6 +8,8 @@ import {
   Settings,
   Layers,
 } from "lucide-react";
+
+import { useAuth } from "../../features/auth/AuthContext";
 
 const navigation = [
   {
@@ -27,6 +30,19 @@ const navigation = [
 ];
 
 function Sidebar() {
+  const { user } = useAuth();
+
+  const fullName = user
+    ? `${user.first_name || ""} ${user.last_name || ""}`.trim()
+    : "Your account";
+
+  const initials = fullName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("") || "U";
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -37,10 +53,12 @@ function Sidebar() {
       </div>
 
       <div className="workspace-selector">
-        <div className="workspace-avatar">T</div>
+        <div className="workspace-avatar" aria-hidden="true">
+          <Layers size={19} />
+        </div>
 
         <div className="workspace-info">
-          <span className="workspace-label">WORKSPACE</span>
+          <span className="workspace-label">PERSONAL WORKSPACE</span>
           <strong>My Workspace</strong>
         </div>
       </div>
@@ -71,11 +89,13 @@ function Sidebar() {
       </nav>
 
       <div className="sidebar-footer">
-        <div className="sidebar-user-avatar">U</div>
+        <div className="sidebar-user-avatar">
+          {initials}
+        </div>
 
         <div className="sidebar-user-info">
-          <strong>Your account</strong>
-          <span>TaskFlow member</span>
+          <strong>{fullName}</strong>
+          <span>{user?.email || "TaskFlow account"}</span>
         </div>
       </div>
     </aside>
