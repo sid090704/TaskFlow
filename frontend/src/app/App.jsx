@@ -16,6 +16,8 @@ import ProjectsPage from "../features/projects/ProjectsPage";
 import ProjectTasksPage from "../features/tasks/ProjectTasksPage";
 import TaskDetailsPage from "../features/tasks/TaskDetailsPage";
 import NotificationsPage from "../features/notifications/NotificationsPage";
+import ProfilePage from "../features/auth/ProfilePage";
+
 
 import ProtectedRoute, {
   PublicOnlyRoute,
@@ -54,7 +56,10 @@ function App() {
                 path="/dashboard"
                 element={<DashboardPage />}
               />
-
+              <Route
+                path="/profile"
+                element={<ProfilePage />}
+              />
               <Route
                 path="/projects"
                 element={<ProjectsPage />}

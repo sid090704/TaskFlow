@@ -13,6 +13,7 @@ import {
   Menu,
   Search,
   Settings,
+  UserRound,
 } from "lucide-react";
 
 import { useAuth } from "../../features/auth/AuthContext";
@@ -141,6 +142,13 @@ function Topbar() {
                 <strong>{fullName}</strong>
                 <span>{user?.email}</span>
               </div>
+              <Link
+                to="/profile"
+                onClick={() => setMenuOpen(false)}
+              >
+                <UserRound size={15} />
+                My Profile
+              </Link>
 
               <Link
                 to="/settings"

@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -26,22 +27,17 @@ export function AuthProvider({ children }) {
 
   const restorationStarted = useRef(false);
 
-  // Restore an existing session when the application starts.
   useEffect(() => {
-    if (restorationStarted.current) {
-      return;
-    }
+    if (restorationStarted.current) return;
 
     restorationStarted.current = true;
 
     async function restoreSession() {
       try {
         const response = await refreshSession();
-
         setAccessToken(response.access_token);
 
         const currentUser = await getCurrentUser();
-
         setUser(currentUser);
       } catch {
         clearAccessToken();
@@ -54,7 +50,6 @@ export function AuthProvider({ children }) {
     restoreSession();
   }, []);
 
-  // Listen for session-expired events from the Axios interceptor.
   useEffect(() => {
     const handleSessionExpired = () => {
       clearAccessToken();
@@ -74,17 +69,13 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Log in and retrieve the user's profile.
   const login = async (credentials) => {
     const response = await loginUser(credentials);
-
     setAccessToken(response.access_token);
 
     try {
       const currentUser = await getCurrentUser();
-
       setUser(currentUser);
-
       return currentUser;
     } catch (error) {
       clearAccessToken();
@@ -93,7 +84,10 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Revoke the backend session and clear local state.
+  const updateUser = (updatedUser) => {
+    setUser(updatedUser);
+  };
+
   const logout = async () => {
     try {
       await logoutUser();
@@ -109,6 +103,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     login,
     logout,
+    updateUser,
   };
 
   return (
