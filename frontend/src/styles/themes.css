@@ -1,0 +1,230 @@
+
+/* =========================================
+   TASKFLOW — DARK THEME
+   ========================================= */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-primary: #9388ff;
+  --color-primary-hover: #a69dff;
+  --color-primary-light: #302c50;
+
+  --color-bg: #111318;
+  --color-surface: #191c23;
+  --color-surface-secondary: #20242d;
+
+  --color-text: #edf0f7;
+  --color-text-secondary: #a5adbd;
+  --color-text-muted: #7c8495;
+
+  --color-border: #2d323d;
+  --color-border-strong: #414857;
+
+  --color-success: #4acb91;
+  --color-success-bg: #19392e;
+  --color-warning: #f0b95d;
+  --color-warning-bg: #40321d;
+  --color-danger: #ff7777;
+  --color-danger-bg: #402528;
+  --color-info: #76b5ff;
+  --color-info-bg: #1e344b;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* General surfaces */
+
+:root[data-theme="dark"] body {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] h4,
+:root[data-theme="dark"] h5,
+:root[data-theme="dark"] h6 {
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .settings-account-card,
+:root[data-theme="dark"] .settings-options,
+:root[data-theme="dark"] .dashboard-panel,
+:root[data-theme="dark"] .project-card,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .profile-dropdown {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Navigation and header */
+
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .mobile-navigation-panel {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .nav-link:hover,
+:root[data-theme="dark"] .mobile-navigation-panel a:hover,
+:root[data-theme="dark"] .profile-dropdown a:hover {
+  background: var(--color-surface-secondary);
+}
+
+:root[data-theme="dark"] .nav-link.active {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+:root[data-theme="dark"] .workspace-selector,
+:root[data-theme="dark"] .topbar-search,
+:root[data-theme="dark"] .search-shortcut {
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .topbar-search input {
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .mobile-menu-button {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+/* Forms and buttons */
+
+:root[data-theme="dark"] .form-input,
+:root[data-theme="dark"] .form-select,
+:root[data-theme="dark"] .form-textarea,
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background-color: var(--color-surface-secondary);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+:root[data-theme="dark"] .form-input::placeholder,
+:root[data-theme="dark"] .form-textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+:root[data-theme="dark"] .btn-secondary {
+  background: var(--color-surface-secondary);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .btn-secondary:hover {
+  background: #292e39;
+}
+
+/* Dashboard */
+
+:root[data-theme="dark"] .dashboard-welcome,
+:root[data-theme="dark"] .settings-intro {
+  background: linear-gradient(110deg, #24213b, #211f30);
+  border-color: #393451;
+}
+
+:root[data-theme="dark"] .dashboard-stat-card,
+:root[data-theme="dark"] .dashboard-task-row,
+:root[data-theme="dark"] .dashboard-project-row {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .dashboard-progress-track {
+  background: var(--color-surface-secondary);
+}
+
+:root[data-theme="dark"] .dashboard-inline-error {
+  background: var(--color-danger-bg);
+  border-color: var(--color-border);
+}
+
+/* Settings */
+
+:root[data-theme="dark"] .settings-option:hover {
+  background: var(--color-surface-secondary);
+}
+
+:root[data-theme="dark"] .settings-intro-icon,
+:root[data-theme="dark"] .settings-account-avatar,
+:root[data-theme="dark"] .profile-avatar,
+:root[data-theme="dark"] .sidebar-user-avatar,
+:root[data-theme="dark"] .workspace-avatar {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+:root[data-theme="dark"] .notification-icon {
+  background: #40321d;
+  color: #f0b95d;
+}
+
+:root[data-theme="dark"] .email-icon {
+  background: #1e344b;
+  color: #76b5ff;
+}
+
+/* Generic dropdowns, separators and empty states */
+
+:root[data-theme="dark"] hr,
+:root[data-theme="dark"] .card-header,
+:root[data-theme="dark"] .settings-option + .settings-option {
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .profile-dropdown-heading {
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .topbar-notification-badge {
+  border-color: var(--color-surface);
+}
+
+/* Smooth theme transition */
+
+body,
+.sidebar,
+.topbar,
+.app-content,
+.card,
+.settings-account-card,
+.settings-options,
+.settings-option,
+.dashboard-panel,
+.dashboard-stat-card,
+.dashboard-welcome,
+.profile-dropdown {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .sidebar,
+  .topbar,
+  .app-content,
+  .card,
+  .settings-account-card,
+  .settings-options,
+  .settings-option,
+  .dashboard-panel,
+  .dashboard-stat-card,
+  .dashboard-welcome,
+  .profile-dropdown {
+    transition: none;
+  }
+}

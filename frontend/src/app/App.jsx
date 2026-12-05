@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -7,6 +8,7 @@ import {
 
 import AppProviders from "./providers";
 import AppLayout from "../components/layout/AppLayout";
+
 import MyTasksPage from "../features/tasks/MyTasksPage";
 import ProjectDetailsPage from "../features/projects/ProjectDetailsPage";
 import DashboardPage from "../features/dashboard/DashboardPage";
@@ -17,23 +19,11 @@ import ProjectTasksPage from "../features/tasks/ProjectTasksPage";
 import TaskDetailsPage from "../features/tasks/TaskDetailsPage";
 import NotificationsPage from "../features/notifications/NotificationsPage";
 import ProfilePage from "../features/auth/ProfilePage";
-
+import SettingsPage from "../features/settings/SettingsPage";
 
 import ProtectedRoute, {
   PublicOnlyRoute,
 } from "../features/auth/ProtectedRoute";
-
-function PlaceholderPage({ title }) {
-  return (
-    <div>
-      <h2>{title}</h2>
-      <p>
-        This section will be implemented in the upcoming
-        development phase.
-      </p>
-    </div>
-  );
-}
 
 function App() {
   return (
@@ -56,10 +46,17 @@ function App() {
                 path="/dashboard"
                 element={<DashboardPage />}
               />
+
               <Route
                 path="/profile"
                 element={<ProfilePage />}
               />
+
+              <Route
+                path="/settings"
+                element={<SettingsPage />}
+              />
+
               <Route
                 path="/projects"
                 element={<ProjectsPage />}
@@ -88,11 +85,6 @@ function App() {
               <Route
                 path="/notifications"
                 element={<NotificationsPage />}
-              />
-
-              <Route
-                path="/settings"
-                element={<PlaceholderPage title="Settings" />}
               />
             </Route>
           </Route>
