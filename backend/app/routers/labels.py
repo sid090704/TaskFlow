@@ -14,7 +14,11 @@ from app.models.label import Label
 from app.models.project_member import ProjectMember, ProjectRole
 from app.models.task import Task
 
-from app.schemas.labels import LabelCreate, LabelResponse
+from app.schemas.labels import (
+    LabelCreate,
+    LabelUpdate,
+    LabelResponse,
+)
 from app.services.activity_service import create_activity_log
 
 router = APIRouter()
@@ -40,8 +44,6 @@ def create_label(
 
     try:
         db.add(label)
-
-        # Generate the label ID before creating the activity log.
         db.flush()
 
         create_activity_log(
@@ -88,6 +90,77 @@ def get_project_labels(
     )
 
 
+# Update a project label.
+@router.patch(
+    "/labels/{label_id}",
+    response_model=LabelResponse,
+)
+def update_label(
+    project_id: int,
+    label_id: int,
+    label_data: LabelUpdate,
+    db: Session = Depends(get_db),
+    membership: ProjectMember = Depends(
+        require_project_roles(ProjectRole.OWNER, ProjectRole.MANAGER)
+    ),
+):
+    label = (
+        db.query(Label)
+        .filter(
+            Label.id == label_id,
+            Label.project_id == project_id,
+        )
+        .first()
+    )
+
+    if label is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Label not found",
+        )
+
+    update_data = label_data.model_dump(exclude_unset=True)
+
+    old_values = {
+        "name": label.name,
+        "color": label.color,
+    }
+
+    for field, value in update_data.items():
+        setattr(label, field, value)
+
+    try:
+        db.flush()
+
+        create_activity_log(
+            db=db,
+            project_id=project_id,
+            user_id=membership.user_id,
+            action="LABEL_UPDATED",
+            description=f'Updated label "{old_values["name"]}"',
+            details={
+                "label_id": label.id,
+                "old": old_values,
+                "new": {
+                    "name": label.name,
+                    "color": label.color,
+                },
+            },
+        )
+
+        db.commit()
+        db.refresh(label)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A label with this name already exists in this project",
+        )
+
+    return label
+
+
 # Delete a project label.
 @router.delete(
     "/labels/{label_id}",
@@ -116,7 +189,6 @@ def delete_label(
             detail="Label not found",
         )
 
-    # Record the label information before deleting it.
     deleted_label_id = label.id
     deleted_label_name = label.name
 
@@ -136,6 +208,7 @@ def delete_label(
     db.commit()
 
     return None
+
 
 # Attach a label to a task.
 @router.post(
@@ -164,7 +237,6 @@ def attach_label_to_task(
             detail="Label not found in this project",
         )
 
-    # Only attach and log if the relationship doesn't already exist.
     if label not in task.labels:
         task.labels.append(label)
 

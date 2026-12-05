@@ -1,14 +1,24 @@
+
 import { useState } from "react";
 import {
     useMutation,
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
-import { Plus, Tag, Trash2, LoaderCircle } from "lucide-react";
+import {
+    Plus,
+    Tag,
+    Trash2,
+    LoaderCircle,
+    Pencil,
+    Check,
+    X,
+} from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
 import {
     createProjectLabel,
+    updateProjectLabel,
     deleteProjectLabel,
     getProjectLabels,
 } from "./labelApi";
@@ -33,10 +43,7 @@ function getErrorMessage(error) {
         : "Something went wrong. Please try again.";
 }
 
-export default function ProjectLabelsPanel({
-    projectId,
-    members,
-}) {
+export default function ProjectLabelsPanel({ projectId, members }) {
     const queryClient = useQueryClient();
     const { user } = useAuth();
 
@@ -44,11 +51,15 @@ export default function ProjectLabelsPanel({
     const [color, setColor] = useState(COLORS[0]);
     const [error, setError] = useState("");
 
+    const [editingLabelId, setEditingLabelId] = useState(null);
+    const [editName, setEditName] = useState("");
+    const [editColor, setEditColor] = useState(COLORS[0]);
+
     const membership = members.find(
         (member) => member.user_id === user?.id
     );
 
-    const canDelete =
+    const canManage =
         membership?.role === "OWNER" ||
         membership?.role === "MANAGER";
 
@@ -60,40 +71,50 @@ export default function ProjectLabelsPanel({
 
     const labels = labelsQuery.data ?? [];
 
+    function refreshLabels() {
+        queryClient.invalidateQueries({
+            queryKey: ["project-labels", projectId],
+        });
+        queryClient.invalidateQueries({
+            queryKey: ["project-tasks", projectId],
+        });
+        queryClient.invalidateQueries({
+            queryKey: ["task"],
+        });
+    }
+
     const createMutation = useMutation({
         mutationFn: () =>
             createProjectLabel(projectId, {
                 name: name.trim(),
                 color,
             }),
-
         onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ["project-labels", projectId],
-            });
+            refreshLabels();
             setName("");
             setError("");
         },
+        onError: (err) => setError(getErrorMessage(err)),
+    });
 
+    const updateMutation = useMutation({
+        mutationFn: ({ labelId, data }) =>
+            updateProjectLabel(projectId, labelId, data),
+        onSuccess: () => {
+            refreshLabels();
+            setEditingLabelId(null);
+            setError("");
+        },
         onError: (err) => setError(getErrorMessage(err)),
     });
 
     const deleteMutation = useMutation({
         mutationFn: (labelId) =>
             deleteProjectLabel(projectId, labelId),
-
         onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ["project-labels", projectId],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["project-tasks", projectId],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["task", projectId],
-            });
+            refreshLabels();
+            setError("");
         },
-
         onError: (err) => setError(getErrorMessage(err)),
     });
 
@@ -112,6 +133,53 @@ export default function ProjectLabelsPanel({
         }
 
         createMutation.mutate();
+    }
+
+    function startEditing(label) {
+        setEditingLabelId(label.id);
+        setEditName(label.name);
+        setEditColor(label.color || COLORS[0]);
+        setError("");
+    }
+
+    function cancelEditing() {
+        setEditingLabelId(null);
+        setEditName("");
+        setEditColor(COLORS[0]);
+        setError("");
+    }
+
+    function handleUpdate(event, label) {
+        event.preventDefault();
+        setError("");
+
+        const trimmedName = editName.trim();
+
+        if (trimmedName.length < 2) {
+            setError("Label name must contain at least 2 characters.");
+            return;
+        }
+
+        if (trimmedName.length > 50) {
+            setError("Label name cannot exceed 50 characters.");
+            return;
+        }
+
+        if (
+            trimmedName === label.name &&
+            editColor === (label.color || COLORS[0])
+        ) {
+            cancelEditing();
+            return;
+        }
+
+        updateMutation.mutate({
+            labelId: label.id,
+            data: {
+                name: trimmedName,
+                color: editColor,
+            },
+        });
     }
 
     function handleDelete(label) {
@@ -143,43 +211,45 @@ export default function ProjectLabelsPanel({
                 </span>
             </div>
 
-            <form className="labels-create-form" onSubmit={handleCreate}>
-                <input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Create a label..."
-                    maxLength={50}
-                    aria-label="New label name"
-                />
+            {canManage && (
+                <form className="labels-create-form" onSubmit={handleCreate}>
+                    <input
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        placeholder="Create a label..."
+                        maxLength={50}
+                        aria-label="New label name"
+                    />
 
-                <div className="labels-color-options">
-                    {COLORS.map((item) => (
-                        <button
-                            key={item}
-                            type="button"
-                            className={`labels-color-option ${color === item ? "selected" : ""
-                                }`}
-                            style={{ "--label-color": item }}
-                            onClick={() => setColor(item)}
-                            aria-label={`Choose ${item}`}
-                            aria-pressed={color === item}
-                        />
-                    ))}
-                </div>
+                    <div className="labels-color-options">
+                        {COLORS.map((item) => (
+                            <button
+                                key={item}
+                                type="button"
+                                className={`labels-color-option ${color === item ? "selected" : ""
+                                    }`}
+                                style={{ "--label-color": item }}
+                                onClick={() => setColor(item)}
+                                aria-label={`Choose ${item}`}
+                                aria-pressed={color === item}
+                            />
+                        ))}
+                    </div>
 
-                <button
-                    type="submit"
-                    className="button button-primary"
-                    disabled={createMutation.isPending || !name.trim()}
-                >
-                    {createMutation.isPending ? (
-                        <LoaderCircle size={15} className="labels-spin" />
-                    ) : (
-                        <Plus size={15} />
-                    )}
-                    Create
-                </button>
-            </form>
+                    <button
+                        type="submit"
+                        className="button button-primary"
+                        disabled={createMutation.isPending || !name.trim()}
+                    >
+                        {createMutation.isPending ? (
+                            <LoaderCircle size={15} className="labels-spin" />
+                        ) : (
+                            <Plus size={15} />
+                        )}
+                        Create
+                    </button>
+                </form>
+            )}
 
             {error && (
                 <p className="labels-error" role="alert">
@@ -201,35 +271,115 @@ export default function ProjectLabelsPanel({
                 </p>
             ) : labels.length === 0 ? (
                 <p className="labels-empty">
-                    No labels yet. Create your first label above.
+                    {canManage
+                        ? "No labels yet. Create your first label above."
+                        : "No labels yet."}
                 </p>
             ) : (
                 <div className="project-label-list">
-                    {labels.map((label) => (
-                        <div className="project-label-item" key={label.id}>
-                            <span
-                                className="label-pill"
-                                style={{
-                                    "--label-color": label.color || "#64748B",
-                                }}
-                            >
-                                {label.name}
-                            </span>
+                    {labels.map((label) => {
+                        const isEditing = editingLabelId === label.id;
 
-                            {canDelete && (
-                                <button
-                                    type="button"
-                                    className="label-delete-button"
-                                    onClick={() => handleDelete(label)}
-                                    disabled={deleteMutation.isPending}
-                                    aria-label={`Delete ${label.name}`}
-                                    title="Delete label"
+                        if (isEditing) {
+                            return (
+                                <form
+                                    className="project-label-edit-form"
+                                    key={label.id}
+                                    onSubmit={(event) => handleUpdate(event, label)}
                                 >
-                                    <Trash2 size={14} />
-                                </button>
-                            )}
-                        </div>
-                    ))}
+                                    <input
+                                        value={editName}
+                                        onChange={(event) => setEditName(event.target.value)}
+                                        maxLength={50}
+                                        aria-label="Edit label name"
+                                        autoFocus
+                                    />
+
+                                    <div className="labels-color-options">
+                                        {COLORS.map((item) => (
+                                            <button
+                                                key={item}
+                                                type="button"
+                                                className={`labels-color-option ${editColor === item ? "selected" : ""
+                                                    }`}
+                                                style={{ "--label-color": item }}
+                                                onClick={() => setEditColor(item)}
+                                                aria-label={`Choose ${item}`}
+                                                aria-pressed={editColor === item}
+                                            />
+                                        ))}
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        className="label-action-button label-save-button"
+                                        disabled={updateMutation.isPending}
+                                        aria-label="Save label changes"
+                                        title="Save changes"
+                                    >
+                                        {updateMutation.isPending ? (
+                                            <LoaderCircle size={15} className="labels-spin" />
+                                        ) : (
+                                            <Check size={15} />
+                                        )}
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="label-action-button"
+                                        onClick={cancelEditing}
+                                        disabled={updateMutation.isPending}
+                                        aria-label="Cancel editing"
+                                        title="Cancel"
+                                    >
+                                        <X size={15} />
+                                    </button>
+                                </form>
+                            );
+                        }
+
+                        return (
+                            <div className="project-label-item" key={label.id}>
+                                <span
+                                    className="label-pill"
+                                    style={{
+                                        "--label-color": label.color || "#64748B",
+                                    }}
+                                >
+                                    {label.name}
+                                </span>
+
+                                {canManage && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            className="label-action-button"
+                                            onClick={() => startEditing(label)}
+                                            aria-label={`Edit ${label.name}`}
+                                            title="Edit label"
+                                            disabled={
+                                                updateMutation.isPending ||
+                                                deleteMutation.isPending
+                                            }
+                                        >
+                                            <Pencil size={13} />
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="label-delete-button"
+                                            onClick={() => handleDelete(label)}
+                                            disabled={deleteMutation.isPending}
+                                            aria-label={`Delete ${label.name}`}
+                                            title="Delete label"
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
             )}
         </section>

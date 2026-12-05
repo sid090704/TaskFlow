@@ -226,3 +226,76 @@
     justify-content: center;
   }
 }
+
+
+.project-label-edit-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-primary);
+  border-radius: 9px;
+}
+
+.project-label-edit-form > input {
+  flex: 1;
+  min-width: 120px;
+  height: 34px;
+  padding: 0 9px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.label-action-button {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.label-action-button:hover {
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.label-save-button {
+  color: var(--color-success);
+}
+
+.label-save-button:hover {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+}
+
+.label-action-button:disabled,
+.label-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.project-label-edit-form .labels-color-options {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .project-label-edit-form {
+    align-items: stretch;
+  }
+
+  .project-label-edit-form > input {
+    flex-basis: 100%;
+  }
+}

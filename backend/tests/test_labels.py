@@ -394,3 +394,94 @@ def test_duplicate_label_attachment_does_not_create_activity(
     )
 
     assert activity_count == 1
+
+
+def test_owner_can_update_label_name_and_color(client, db_session):
+    token = register_and_login(client, "labelupdate@example.com")
+    project_id = create_project(client, token)
+    label = create_label(client, token, project_id, "BUG")
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/labels/{label['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "CRITICAL", "color": "#10B981"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "CRITICAL"
+    assert response.json()["color"] == "#10B981"
+
+    activity = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.project_id == project_id,
+            ActivityLog.action == "LABEL_UPDATED",
+        )
+        .first()
+    )
+
+    assert activity is not None
+    assert activity.details["old"]["name"] == "BUG"
+    assert activity.details["new"]["name"] == "CRITICAL"
+
+
+def test_label_can_be_updated_partially(client):
+    token = register_and_login(client, "labelpartial@example.com")
+    project_id = create_project(client, token)
+    label = create_label(client, token, project_id, "BUG")
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/labels/{label['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "ISSUE"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "ISSUE"
+    assert response.json()["color"] == "#FF5733"
+
+
+def test_duplicate_label_name_rejected_when_updating(client):
+    token = register_and_login(client, "labelupdateduplicate@example.com")
+    project_id = create_project(client, token)
+
+    create_label(client, token, project_id, "BUG")
+    second_label = create_label(client, token, project_id, "URGENT")
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/labels/{second_label['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "BUG"},
+    )
+
+    assert response.status_code == 409
+
+
+def test_cannot_update_label_in_another_project(client):
+    token = register_and_login(client, "labelupdatecrossproject@example.com")
+
+    project_one = create_project(client, token, "First Project")
+    project_two = create_project(client, token, "Second Project")
+    label = create_label(client, token, project_one, "PRIVATE")
+
+    response = client.patch(
+        f"/api/v1/projects/{project_two}/labels/{label['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "CHANGED"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_empty_label_update_is_rejected(client):
+    token = register_and_login(client, "labelemptyupdate@example.com")
+    project_id = create_project(client, token)
+    label = create_label(client, token, project_id)
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/labels/{label['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={},
+    )
+
+    assert response.status_code == 422
