@@ -211,45 +211,45 @@ export default function ProjectLabelsPanel({ projectId, members }) {
                 </span>
             </div>
 
-            {canManage && (
-                <form className="labels-create-form" onSubmit={handleCreate}>
-                    <input
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        placeholder="Create a label..."
-                        maxLength={50}
-                        aria-label="New label name"
-                    />
 
-                    <div className="labels-color-options">
-                        {COLORS.map((item) => (
-                            <button
-                                key={item}
-                                type="button"
-                                className={`labels-color-option ${color === item ? "selected" : ""
-                                    }`}
-                                style={{ "--label-color": item }}
-                                onClick={() => setColor(item)}
-                                aria-label={`Choose ${item}`}
-                                aria-pressed={color === item}
-                            />
-                        ))}
-                    </div>
+            <form className="labels-create-form" onSubmit={handleCreate}>
+                <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Create a label..."
+                    maxLength={50}
+                    aria-label="New label name"
+                />
 
-                    <button
-                        type="submit"
-                        className="button button-primary"
-                        disabled={createMutation.isPending || !name.trim()}
-                    >
-                        {createMutation.isPending ? (
-                            <LoaderCircle size={15} className="labels-spin" />
-                        ) : (
-                            <Plus size={15} />
-                        )}
-                        Create
-                    </button>
-                </form>
-            )}
+                <div className="labels-color-options">
+                    {COLORS.map((item) => (
+                        <button
+                            key={item}
+                            type="button"
+                            className={`labels-color-option ${color === item ? "selected" : ""
+                                }`}
+                            style={{ "--label-color": item }}
+                            onClick={() => setColor(item)}
+                            aria-label={`Choose ${item}`}
+                            aria-pressed={color === item}
+                        />
+                    ))}
+                </div>
+
+                <button
+                    type="submit"
+                    className="button button-primary"
+                    disabled={createMutation.isPending || !name.trim()}
+                >
+                    {createMutation.isPending ? (
+                        <LoaderCircle size={15} className="labels-spin" />
+                    ) : (
+                        <Plus size={15} />
+                    )}
+                    Create
+                </button>
+            </form>
+
 
             {error && (
                 <p className="labels-error" role="alert">
@@ -271,9 +271,7 @@ export default function ProjectLabelsPanel({ projectId, members }) {
                 </p>
             ) : labels.length === 0 ? (
                 <p className="labels-empty">
-                    {canManage
-                        ? "No labels yet. Create your first label above."
-                        : "No labels yet."}
+                    No labels yet. Create your first label above.
                 </p>
             ) : (
                 <div className="project-label-list">
