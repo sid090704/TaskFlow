@@ -11,11 +11,11 @@ import {
   ChevronDown,
   LogOut,
   Menu,
-  Search,
   Settings,
   UserRound,
 } from "lucide-react";
 
+import { getAvatarUrl } from "../../features/auth/profileApi";
 import { useAuth } from "../../features/auth/AuthContext";
 import { getNotifications } from "../../features/notifications/notificationApi";
 
@@ -57,6 +57,8 @@ function Topbar() {
   const avatarInitial =
     user?.first_name?.charAt(0)?.toUpperCase() || "U";
 
+  const avatarUrl = getAvatarUrl(user?.avatar_url);
+
   const handleLogout = async () => {
     setIsLoggingOut(true);
 
@@ -91,18 +93,7 @@ function Topbar() {
       </div>
 
       <div className="topbar-actions">
-        <div className="topbar-search">
-          <Search size={17} />
 
-          <input
-            type="search"
-            placeholder="Search..."
-            aria-label="Search"
-            disabled
-          />
-
-          <span className="search-shortcut">⌘ K</span>
-        </div>
 
         <Link
           to="/notifications"
@@ -130,7 +121,11 @@ function Topbar() {
             aria-label="Open account menu"
           >
             <div className="profile-avatar">
-              {avatarInitial}
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" />
+              ) : (
+                avatarInitial
+              )}
             </div>
 
             <ChevronDown size={15} />

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../features/auth/AuthContext";
+import { getAvatarUrl } from "../../features/auth/profileApi";
 
 const navigation = [
   {
@@ -42,6 +43,8 @@ function Sidebar() {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("") || "U";
+
+  const avatarUrl = getAvatarUrl(user?.avatar_url);
 
   return (
     <aside className="sidebar">
@@ -90,7 +93,11 @@ function Sidebar() {
 
       <div className="sidebar-footer">
         <div className="sidebar-user-avatar">
-          {initials}
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" />
+          ) : (
+            initials
+          )}
         </div>
 
         <div className="sidebar-user-info">

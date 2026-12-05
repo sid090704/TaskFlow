@@ -244,6 +244,7 @@ def get_project_members(
             "email": user.email,
             "first_name": user.first_name,
             "last_name": user.last_name,
+            "avatar_url": user.avatar_url,
             "role": project_member.role,
             "joined_at": project_member.joined_at,
         }
@@ -372,6 +373,7 @@ def add_project_member(
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
+        "avatar_url": user.avatar_url,
         "role": new_membership.role,
         "joined_at": new_membership.joined_at,
     }
@@ -478,6 +480,7 @@ def update_project_member_role(
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
+        "avatar_url": user.avatar_url,
         "role": target_membership.role,
         "joined_at": target_membership.joined_at,
     }

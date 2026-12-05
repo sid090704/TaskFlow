@@ -55,5 +55,6 @@ class ProjectMemberResponse(BaseModel):
     email: EmailStr
     first_name: str
     last_name: str
+    avatar_url: str | None = None
     role: ProjectRole
     joined_at: datetime

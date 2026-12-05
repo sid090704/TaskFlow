@@ -22,6 +22,8 @@ import {
     UserRound,
 } from "lucide-react";
 
+import { getAvatarUrl } from "../auth/profileApi";
+
 import { useAuth } from "../auth/AuthContext";
 import {
     getProject,
@@ -490,8 +492,17 @@ function ProjectDetailsPage() {
                         return (
                             <div className="pd-member-row" key={member.id}>
                                 <div className="pd-member-avatar">
-                                    {member.first_name?.charAt(0).toUpperCase()}
-                                    {member.last_name?.charAt(0).toUpperCase()}
+                                    {member.avatar_url ? (
+                                        <img
+                                            src={getAvatarUrl(member.avatar_url)}
+                                            alt={fullName}
+                                        />
+                                    ) : (
+                                        <>
+                                            {member.first_name?.charAt(0).toUpperCase()}
+                                            {member.last_name?.charAt(0).toUpperCase()}
+                                        </>
+                                    )}
                                 </div>
 
                                 <div className="pd-member-identity">

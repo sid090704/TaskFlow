@@ -10,12 +10,29 @@ import {
   Save,
   CheckCircle2,
   AlertCircle,
+  Camera,
+  Trash2,
+  X,
+  Upload,
 } from "lucide-react";
 
 import { useAuth } from "./AuthContext";
-import { updateProfile } from "./profileApi";
+import {
+  updateProfile,
+  uploadAvatar,
+  removeAvatar,
+  getAvatarUrl,
+} from "./profileApi";
 
 import "./profile.css";
+
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_AVATAR_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 const profileSchema = z.object({
   first_name: z
@@ -32,7 +49,11 @@ const profileSchema = z.object({
 
 function ProfilePage() {
   const { user, updateUser } = useAuth();
+
   const [successMessage, setSuccessMessage] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [avatarError, setAvatarError] = useState("");
 
   const {
     register,
@@ -52,9 +73,21 @@ function ProfilePage() {
       first_name: user?.first_name || "",
       last_name: user?.last_name || "",
     });
-  }, [user, reset]);
+  }, [user?.first_name, user?.last_name, reset]);
 
-  const mutation = useMutation({
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(selectedFile);
+    setPreviewUrl(objectUrl);
+
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [selectedFile]);
+
+  const profileMutation = useMutation({
     mutationFn: updateProfile,
 
     onSuccess: (updatedUser) => {
@@ -73,10 +106,83 @@ function ProfilePage() {
     },
   });
 
+  const uploadMutation = useMutation({
+    mutationFn: uploadAvatar,
+
+    onSuccess: (updatedUser) => {
+      updateUser(updatedUser);
+      setSelectedFile(null);
+      setAvatarError("");
+      setSuccessMessage("Your profile picture has been updated.");
+    },
+
+    onError: (error) => {
+      setAvatarError(
+        error.response?.data?.detail ||
+        "Unable to upload your profile picture. Please try again."
+      );
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: removeAvatar,
+
+    onSuccess: (updatedUser) => {
+      updateUser(updatedUser);
+      setSelectedFile(null);
+      setAvatarError("");
+      setSuccessMessage("Your profile picture has been removed.");
+    },
+
+    onError: (error) => {
+      setAvatarError(
+        error.response?.data?.detail ||
+        "Unable to remove your profile picture. Please try again."
+      );
+    },
+  });
+
+  function handleFileSelection(event) {
+    const file = event.target.files?.[0];
+
+    // Allow selecting the same file again after cancelling.
+    event.target.value = "";
+
+    if (!file) return;
+
+    setAvatarError("");
+    setSuccessMessage("");
+
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      setAvatarError("Choose a JPG, PNG or WebP image.");
+      return;
+    }
+
+    if (file.size > MAX_AVATAR_SIZE) {
+      setAvatarError("Image size cannot exceed 5 MB.");
+      return;
+    }
+
+    setSelectedFile(file);
+  }
+
+  function handleAvatarUpload() {
+    if (!selectedFile) return;
+
+    setAvatarError("");
+    setSuccessMessage("");
+    uploadMutation.mutate(selectedFile);
+  }
+
+  function cancelAvatarSelection() {
+    setSelectedFile(null);
+    setAvatarError("");
+  }
+
   function onSubmit(values) {
     setSuccessMessage("");
 
-    mutation.mutate({
+    profileMutation.mutate({
       first_name: values.first_name.trim(),
       last_name: values.last_name.trim(),
     });
@@ -85,6 +191,12 @@ function ProfilePage() {
   const initials = `${user?.first_name?.[0] || ""}${
     user?.last_name?.[0] || ""
   }`.toUpperCase();
+
+  const currentAvatarUrl = getAvatarUrl(user?.avatar_url);
+  const displayedAvatar = previewUrl || currentAvatarUrl;
+
+  const avatarBusy =
+    uploadMutation.isPending || removeMutation.isPending;
 
   return (
     <div className="profile-page">
@@ -99,20 +211,94 @@ function ProfilePage() {
       <section className="profile-card">
         <div className="profile-card-heading">
           <div className="profile-avatar-large">
-            {user?.avatar_url ? (
-              <img src={user.avatar_url} alt="Profile avatar" />
+            {displayedAvatar ? (
+              <img src={displayedAvatar} alt="Profile avatar" />
             ) : (
               initials || <UserRound size={30} />
             )}
           </div>
 
-          <div>
+          <div className="profile-identity">
             <h2>
               {user?.first_name} {user?.last_name}
             </h2>
             <p>{user?.email}</p>
           </div>
         </div>
+
+        <div className="avatar-management">
+          <div className="avatar-management-copy">
+            <strong>Profile picture</strong>
+            <span>
+              JPG, PNG or WebP. Maximum file size: 5 MB.
+            </span>
+          </div>
+
+          <div className="avatar-actions">
+            <label
+              className={`btn btn-secondary avatar-select-button ${
+                avatarBusy ? "avatar-control-disabled" : ""
+              }`}
+            >
+              <Camera size={16} />
+              {user?.avatar_url ? "Change photo" : "Choose photo"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileSelection}
+                disabled={avatarBusy}
+                hidden
+              />
+            </label>
+
+            {selectedFile && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleAvatarUpload}
+                  disabled={avatarBusy}
+                >
+                  <Upload size={16} />
+                  {uploadMutation.isPending ? "Uploading..." : "Upload"}
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={cancelAvatarSelection}
+                  disabled={avatarBusy}
+                >
+                  <X size={16} />
+                  Cancel
+                </button>
+              </>
+            )}
+
+            {!selectedFile && user?.avatar_url && (
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                onClick={() => {
+                  setAvatarError("");
+                  setSuccessMessage("");
+                  removeMutation.mutate();
+                }}
+                disabled={avatarBusy}
+              >
+                <Trash2 size={16} />
+                {removeMutation.isPending ? "Removing..." : "Remove"}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {avatarError && (
+          <div className="profile-message profile-error">
+            <AlertCircle size={17} />
+            {avatarError}
+          </div>
+        )}
 
         <div className="profile-divider" />
 
@@ -164,7 +350,7 @@ function ProfilePage() {
             </div>
           </div>
 
-          {mutation.isError && (
+          {profileMutation.isError && (
             <div className="profile-message profile-error">
               <AlertCircle size={17} />
               Unable to update your profile. Please try again.
@@ -182,10 +368,10 @@ function ProfilePage() {
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={!isDirty || mutation.isPending}
+              disabled={!isDirty || profileMutation.isPending}
             >
               <Save size={16} />
-              {mutation.isPending ? "Saving..." : "Save changes"}
+              {profileMutation.isPending ? "Saving..." : "Save changes"}
             </button>
           </div>
         </form>
