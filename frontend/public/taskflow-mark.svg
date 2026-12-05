@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" role="img" aria-label="TaskFlow mark">
+  <defs>
+    <linearGradient id="tf" x1="20" y1="115" x2="220" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#16C7B5"/>
+      <stop offset=".48" stop-color="#3685F5"/>
+      <stop offset="1" stop-color="#8754E8"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#tf)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M112 35 C91 12 58 14 39 34 C17 57 20 88 42 106 C64 124 91 116 111 96 L157 49 C177 28 205 30 221 51 C238 73 230 103 209 116 C190 128 166 121 153 104"/>
+    <path d="M48 66 L64 82 L91 53"/>
+    <path d="M166 68 L181 83 L207 55"/>
+  </g>
+  <circle cx="119" cy="25" r="6.5" fill="#18BFC7"/>
+  <circle cx="139" cy="13" r="6.5" fill="#477DF2"/>
+</svg>

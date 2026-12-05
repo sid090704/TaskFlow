@@ -84,11 +84,15 @@ function Topbar() {
           <Menu size={21} />
         </button>
 
-        <div>
-          <h1 className="topbar-title">{pageTitle}</h1>
-          <p className="topbar-breadcrumb">
-            Workspace / {pageTitle}
-          </p>
+        <div className="topbar-heading">
+          
+
+          <div>
+            <h1 className="topbar-title">{pageTitle}</h1>
+            <p className="topbar-breadcrumb">
+              Workspace / {pageTitle}
+            </p>
+          </div>
         </div>
       </div>
 

@@ -48,6 +48,25 @@
   font-weight: 800;
   letter-spacing: -0.8px;
 }
+.brand-mark {
+  width: 200px;
+  height: 36px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.topbar-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar-brand-mark {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: block;
+}
 
 .brand-icon {
   display: grid;

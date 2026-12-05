@@ -8,7 +8,7 @@ import {
   Settings,
   Layers,
 } from "lucide-react";
-
+import { useTheme } from "../../app/ThemeContext";
 import { useAuth } from "../../features/auth/AuthContext";
 import { getAvatarUrl } from "../../features/auth/profileApi";
 
@@ -32,6 +32,7 @@ const navigation = [
 
 function Sidebar() {
   const { user } = useAuth();
+  const { isDarkMode } = useTheme();
 
   const fullName = user
     ? `${user.first_name || ""} ${user.last_name || ""}`.trim()
@@ -49,10 +50,15 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <div className="brand-icon">
-          <Layers size={21} />
-        </div>
-        <span>TaskFlow</span>
+        <img
+          src={
+            isDarkMode
+              ? "/taskflow-logo-dark.svg"
+              : "/taskflow-logo-light.svg"
+          }
+          alt="TaskFlow"
+          className="sidebar-brand-logo"
+        />
       </div>
 
       <div className="workspace-selector">
