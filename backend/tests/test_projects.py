@@ -1080,3 +1080,31 @@ def test_project_update_notifies_other_members_only(client, db_session):
     assert member_notification is not None
     assert "Updated Notification Project" in member_notification.message
     assert owner_notification is None
+
+def test_project_creation_rejects_whitespace_name(client):
+    token = register_and_login(
+        client, "whitespaceproject@example.com"
+    )
+
+    response = client.post(
+        "/api/v1/projects/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "    "},
+    )
+
+    assert response.status_code == 422
+
+
+def test_project_creation_trims_name(client):
+    token = register_and_login(
+        client, "trimproject@example.com"
+    )
+
+    response = client.post(
+        "/api/v1/projects/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "  My Project  "},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["name"] == "My Project"

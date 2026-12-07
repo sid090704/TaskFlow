@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
-
+import { getAvatarUrl } from "../auth/profileApi";
 import {
     getTaskComments,
     createComment,
@@ -59,6 +59,26 @@ function formatCommentDate(value) {
         hour: "numeric",
         minute: "2-digit",
     });
+}
+
+function CommentAvatar({ author, authorName, className = "comment-avatar" }) {
+    const [imageFailed, setImageFailed] = useState(false);
+
+    const avatarUrl = getAvatarUrl(author?.avatar_url);
+
+    return (
+        <div className={className}>
+            {avatarUrl && !imageFailed ? (
+                <img
+                    src={avatarUrl}
+                    alt={authorName}
+                    onError={() => setImageFailed(true)}
+                />
+            ) : (
+                getInitials(author?.first_name, author?.last_name)
+            )}
+        </div>
+    );
 }
 
 function CommentsSection({ projectId, taskId }) {
@@ -203,9 +223,11 @@ function CommentsSection({ projectId, taskId }) {
                 className="comment-compose"
                 onSubmit={handleCreateComment}
             >
-                <div className="comment-compose-avatar">
-                    {getInitials(user?.first_name, user?.last_name)}
-                </div>
+                <CommentAvatar
+                    author={user}
+                    authorName={`${user?.first_name || ""} ${user?.last_name || ""}`}
+                    // className="comment-compose-avatar"
+                />
 
                 <div className="comment-compose-content">
                     <textarea
@@ -307,19 +329,10 @@ function CommentsSection({ projectId, taskId }) {
                                 className="comment-item"
                                 key={comment.id}
                             >
-                                <div className="comment-avatar">
-                                    {comment.author.avatar_url ? (
-                                        <img
-                                            src={comment.author.avatar_url}
-                                            alt={authorName}
-                                        />
-                                    ) : (
-                                        getInitials(
-                                            comment.author.first_name,
-                                            comment.author.last_name
-                                        )
-                                    )}
-                                </div>
+                                <CommentAvatar
+                                    author={comment.author}
+                                    authorName={authorName}
+                                />
 
                                 <div className="comment-main">
                                     <div className="comment-topline">

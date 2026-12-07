@@ -1,11 +1,20 @@
-from pydantic import BaseModel, EmailStr
+
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str
-    first_name: str
-    last_name: str
+    password: str = Field(min_length=8, max_length=128)
+    first_name: str = Field(min_length=1, max_length=100)
+    last_name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("first_name", "last_name", mode="before")
+    @classmethod
+    def validate_name(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+
+        return value
 
 
 class UserResponse(BaseModel):
@@ -19,7 +28,8 @@ class UserResponse(BaseModel):
     model_config = {
         "from_attributes": True
     }
-    
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str

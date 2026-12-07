@@ -386,3 +386,46 @@ def test_refresh_type_jwt_cannot_access_protected_endpoint(client):
     )
 
     assert response.status_code == 401
+
+def test_registration_rejects_short_password(client):
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "shortpassword@example.com",
+            "password": "short",
+            "first_name": "Test",
+            "last_name": "User",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_registration_rejects_whitespace_only_name(client):
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "invalidname@example.com",
+            "password": "TestPassword123",
+            "first_name": "   ",
+            "last_name": "User",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_registration_trims_names(client):
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "trimname@example.com",
+            "password": "TestPassword123",
+            "first_name": "  John  ",
+            "last_name": "  Doe  ",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["first_name"] == "John"
+    assert response.json()["last_name"] == "Doe"

@@ -401,3 +401,35 @@ def test_comment_response_includes_author_details(client):
 
     assert listed_comment["author"]["id"] == comment["user_id"]
     assert listed_comment["author"]["first_name"] == "Test"
+
+def test_comment_creation_rejects_whitespace_content(client):
+    token = register_and_login(
+        client, "whitespacecomment@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/comments/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"content": "     \n   "},
+    )
+
+    assert response.status_code == 422
+
+
+def test_comment_creation_trims_content(client):
+    token = register_and_login(
+        client, "trimcomment@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/comments/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"content": "  This is a comment  "},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["content"] == "This is a comment"

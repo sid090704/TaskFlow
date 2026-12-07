@@ -1,3 +1,4 @@
+
 from datetime import datetime
 
 from pydantic import (
@@ -10,12 +11,20 @@ from pydantic import (
 from app.models.task import TaskPriority, TaskStatus
 from app.schemas.labels import LabelResponse
 
+
 class TaskCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
     description: str | None = None
     priority: TaskPriority = TaskPriority.MEDIUM
     assignee_id: int | None = Field(default=None, gt=0)
     due_date: datetime | None = None
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def validate_title(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+        return value
 
 
 class TaskCreatorResponse(BaseModel):
@@ -41,7 +50,8 @@ class TaskResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     completed_at: datetime | None
-    labels: list[LabelResponse] = []
+    labels: list[LabelResponse] = Field(default_factory=list)
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -53,7 +63,18 @@ class TaskUpdate(BaseModel):
     due_date: datetime | None = None
     status: TaskStatus | None = None
 
-    @field_validator("title", "priority", "status", mode="before")
+    @field_validator("title", mode="before")
+    @classmethod
+    def validate_title(cls, value):
+        if value is None:
+            raise ValueError("Task title cannot be null.")
+
+        if isinstance(value, str):
+            value = value.strip()
+
+        return value
+
+    @field_validator("priority", "status", mode="before")
     @classmethod
     def required_fields_cannot_be_null(cls, value):
         if value is None:

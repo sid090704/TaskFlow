@@ -973,3 +973,33 @@ def test_task_response_includes_creator_details(client):
 
     assert listed_task["creator"]["id"] == task["creator_id"]
     assert listed_task["creator"]["first_name"] == "Test"
+
+def test_task_creation_rejects_whitespace_title(client):
+    token = register_and_login(
+        client, "whitespacetask@example.com"
+    )
+    project_id = create_project(client, token)
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": "    "},
+    )
+
+    assert response.status_code == 422
+
+
+def test_task_creation_trims_title(client):
+    token = register_and_login(
+        client, "trimtask@example.com"
+    )
+    project_id = create_project(client, token)
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": "  Prepare report  "},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["title"] == "Prepare report"

@@ -16,6 +16,13 @@ class ProjectCreate(BaseModel):
     name: str = Field(min_length=3, max_length=150)
     description: str | None = None
 
+    @field_validator("name", mode="before")
+    @classmethod
+    def validate_name(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+        return value
+
 
 class ProjectResponse(BaseModel):
     id: int
@@ -34,9 +41,13 @@ class ProjectUpdate(BaseModel):
 
     @field_validator("name", mode="before")
     @classmethod
-    def name_cannot_be_null(cls, value):
+    def validate_name(cls, value):
         if value is None:
             raise ValueError("Project name cannot be null.")
+
+        if isinstance(value, str):
+            value = value.strip()
+
         return value
 
 
