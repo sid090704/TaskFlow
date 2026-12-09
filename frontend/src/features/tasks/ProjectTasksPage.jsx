@@ -365,7 +365,7 @@ function CreateTaskForm({
                     <div className="task-modal-actions">
                         <button
                             type="button"
-                            className="button button-secondary"
+                            className="btn button-secondary"
                             onClick={onClose}
                             disabled={createMutation.isPending}
                         >
@@ -374,7 +374,7 @@ function CreateTaskForm({
 
                         <button
                             type="submit"
-                            className="button button-primary"
+                            className="btn btn-primary"
                             disabled={createMutation.isPending}
                         >
                             <Plus size={16} />
@@ -521,7 +521,7 @@ function ProjectTasksPage() {
                 </div>
 
                 <button
-                    className="button button-primary"
+                    className="btn btn-primary"
                     onClick={() => setShowCreateForm(true)}
                 >
                     <Plus size={17} />

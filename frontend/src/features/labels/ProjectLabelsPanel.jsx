@@ -238,7 +238,7 @@ export default function ProjectLabelsPanel({ projectId, members }) {
 
                 <button
                     type="submit"
-                    className="button button-primary"
+                    className="btn button-primary"
                     disabled={createMutation.isPending || !name.trim()}
                 >
                     {createMutation.isPending ? (
