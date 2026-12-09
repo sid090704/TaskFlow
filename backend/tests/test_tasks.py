@@ -3,6 +3,7 @@ from app.models.task import Task, TaskStatus, TaskPriority
 from app.models.project_member import ProjectMember, ProjectRole
 from app.models.activity_log import ActivityLog
 from app.models.notification import Notification
+from sqlalchemy.exc import SQLAlchemyError
 
 def register_and_login(client, email):
     response = client.post(
@@ -1003,3 +1004,84 @@ def test_task_creation_trims_title(client):
 
     assert response.status_code == 201
     assert response.json()["title"] == "Prepare report"
+def test_task_creation_rolls_back_on_database_error(
+    client, db_session, monkeypatch
+):
+    token = register_and_login(
+        client, "taskrollback@example.com"
+    )
+    project_id = create_project(client, token)
+
+    def raise_database_error(**kwargs):
+        raise SQLAlchemyError("Simulated database failure")
+
+    monkeypatch.setattr(
+        "app.routers.tasks.create_activity_log",
+        raise_database_error,
+    )
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": "Task that should roll back"},
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Could not create task"
+
+    task = (
+        db_session.query(Task)
+        .filter_by(title="Task that should roll back")
+        .first()
+    )
+
+    assert task is None
+
+def test_task_update_rolls_back_on_database_error(
+    client, db_session, monkeypatch
+):
+    token = register_and_login(
+        client, "taskupdaterollback@example.com"
+    )
+    project_id = create_project(client, token)
+    task = create_task(client, token, project_id)
+
+    def raise_database_error(**kwargs):
+        raise SQLAlchemyError("Simulated database failure")
+
+    monkeypatch.setattr(
+        "app.routers.tasks.create_activity_log",
+        raise_database_error,
+    )
+
+    response = client.patch(
+        f"/api/v1/projects/{project_id}/tasks/{task['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"status": "DONE"},
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Could not update task"
+
+    db_session.expire_all()
+
+    updated_task = (
+        db_session.query(Task)
+        .filter_by(id=task["id"])
+        .first()
+    )
+
+    assert updated_task is not None
+    assert updated_task.status == TaskStatus.TODO
+    assert updated_task.completed_at is None
+
+    activity_count = (
+        db_session.query(ActivityLog)
+        .filter(
+            ActivityLog.task_id == task["id"],
+            ActivityLog.action == "TASK_STATUS_CHANGED",
+        )
+        .count()
+    )
+
+    assert activity_count == 0

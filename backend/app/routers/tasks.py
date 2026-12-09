@@ -25,14 +25,52 @@ from typing import Literal
 from app.models.attachment import Attachment
 from app.services.file_storage import delete_stored_file
 
+from functools import wraps
+
+from sqlalchemy.exc import SQLAlchemyError
+
+
+
 router = APIRouter()
 logger = logging.getLogger(__name__)
+def handle_database_errors(error_message: str):
+    """
+    Catch database errors in a route, roll back its transaction,
+    log the exception, and return a safe HTTP 500 response.
+    """
+
+    def decorator(endpoint):
+        @wraps(endpoint)
+        def wrapper(*args, **kwargs):
+            db = kwargs.get("db")
+
+            try:
+                return endpoint(*args, **kwargs)
+
+            except SQLAlchemyError:
+                if db is not None:
+                    db.rollback()
+
+                logger.exception(
+                    "Database error in %s",
+                    endpoint.__name__,
+                )
+
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=error_message,
+                )
+
+        return wrapper
+
+    return decorator
 
 @router.post(
     "/",
     response_model=TaskResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@handle_database_errors("Could not create task")
 def create_task(
     project_id: int,
     task_data: TaskCreate,
@@ -182,6 +220,7 @@ def get_task_details(
 
 
 @router.patch("/{task_id}", response_model=TaskResponse)
+@handle_database_errors("Could not update task")
 def update_task(
     project_id: int,
     task_data: TaskUpdate,
@@ -385,6 +424,7 @@ def update_task(
     "/{task_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
+@handle_database_errors("Could not delete task")
 def delete_task(
     task: Task = Depends(get_project_task),
     db: Session = Depends(get_db),
