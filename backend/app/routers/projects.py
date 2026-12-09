@@ -1,6 +1,7 @@
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.exc import SQLAlchemyError,IntegrityError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.dependencies.auth import get_current_user
@@ -9,11 +10,14 @@ from app.dependencies.projects import (
     get_project_membership,
     require_project_roles,
 )
+from app.models.attachment import Attachment
 from app.models.project import Project
 from app.models.project_member import ProjectMember, ProjectRole
+from app.models.task import Task
 from app.models.user import User
 from app.services.activity_service import create_activity_log
 from app.services.notification_service import create_notification
+from app.services.file_storage import delete_stored_file
 
 from app.schemas.projects import (
     ProjectCreate,
@@ -25,6 +29,7 @@ from app.schemas.projects import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post(
@@ -214,8 +219,42 @@ def delete_project(
             detail="Project not found",
         )
 
-    db.delete(project)
-    db.commit()
+    try:
+        # Collect filenames before deleting the project because the
+        # database cascade will remove the related attachment records.
+        attachment_filenames = (
+            db.query(Attachment.stored_filename)
+            .join(Task, Attachment.task_id == Task.id)
+            .filter(Task.project_id == project_id)
+            .all()
+        )
+
+        stored_filenames = [
+            filename for (filename,) in attachment_filenames
+        ]
+
+        # Delete the project and its related database records.
+        db.delete(project)
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not delete project",
+        )
+
+    # Only delete physical files after the database commit succeeds.
+    for stored_filename in stored_filenames:
+        try:
+            delete_stored_file(stored_filename)
+        except OSError:
+            logger.exception(
+                "Could not delete attachment file '%s' "
+                "after deleting project %s",
+                stored_filename,
+                project_id,
+            )
 
     return None
 

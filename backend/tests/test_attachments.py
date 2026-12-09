@@ -2,7 +2,7 @@
 from app.models.attachment import Attachment
 from app.models.project_member import ProjectMember, ProjectRole
 from app.services import file_storage
-
+from app.models.project import Project
 
 def register_and_login(client, email):
     response = client.post(
@@ -311,3 +311,62 @@ def test_upload_rejects_binary_content_disguised_as_text(
 
     # Invalid file must not remain on disk.
     assert list(tmp_path.iterdir()) == []
+
+
+def test_deleting_project_also_deletes_attachment_files(
+    client, db_session, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(file_storage, "UPLOAD_DIR", tmp_path)
+
+    token = register_and_login(
+        client, "projectattachmentdelete@example.com"
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    upload_response = upload_file(
+        client, token, project_id, task_id
+    )
+
+    assert upload_response.status_code == 201
+
+    attachment_id = upload_response.json()["id"]
+
+    attachment = (
+        db_session.query(Attachment)
+        .filter(Attachment.id == attachment_id)
+        .first()
+    )
+
+    stored_path = tmp_path / attachment.stored_filename
+
+    assert stored_path.is_file()
+
+    # Delete the project as its owner.
+    response = client.delete(
+        f"/api/v1/projects/{project_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 204
+
+    # The physical attachment file must be deleted.
+    assert not stored_path.exists()
+
+    # The attachment metadata must also be deleted.
+    assert (
+        db_session.query(Attachment)
+        .filter(Attachment.id == attachment_id)
+        .first()
+        is None
+    )
+
+    # The project itself must be deleted.
+    assert (
+        db_session.query(Project)
+        .filter(Project.id == project_id)
+        .first()
+        is None
+    )
