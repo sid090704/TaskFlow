@@ -23,8 +23,40 @@ from app.schemas.auth import (
     TokenResponse,
     UserResponse,
 )
+import logging
+from functools import wraps
+
+from sqlalchemy.exc import SQLAlchemyError
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+def handle_auth_database_errors(error_message: str):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            db = kwargs.get("db")
+
+            try:
+                return func(*args, **kwargs)
+            except SQLAlchemyError:
+                if db is not None:
+                    db.rollback()
+
+                logger.exception(
+                    "Database error in authentication endpoint: %s",
+                    func.__name__,
+                )
+
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=error_message,
+                )
+
+        return wrapper
+
+    return decorator
 
 REFRESH_COOKIE_NAME = "refresh_token"
 CSRF_COOKIE_NAME = "csrf_token"
@@ -79,6 +111,7 @@ def validate_csrf_token(
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@handle_auth_database_errors("Could not register user.")
 def register_user(
     user_data: RegisterRequest,
     db: Session = Depends(get_db),
@@ -113,6 +146,7 @@ def register_user(
     "/login",
     response_model=TokenResponse,
 )
+@handle_auth_database_errors("Could not log in.")
 def login_user(
     login_data: LoginRequest,
     response: Response,
@@ -171,6 +205,7 @@ def login_user(
     "/refresh",
     response_model=TokenResponse,
 )
+@handle_auth_database_errors("Could not refresh session.")
 def refresh_access_token(
     response: Response,
     db: Session = Depends(get_db),
@@ -297,6 +332,7 @@ def refresh_access_token(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
 )
+@handle_auth_database_errors("Could not log out.")
 def logout_user(
     response: Response,
     db: Session = Depends(get_db),

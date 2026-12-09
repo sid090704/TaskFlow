@@ -429,3 +429,94 @@ def test_registration_trims_names(client):
     assert response.status_code == 201
     assert response.json()["first_name"] == "John"
     assert response.json()["last_name"] == "Doe"
+
+from sqlalchemy.exc import SQLAlchemyError
+from app.models.user import User
+
+
+def test_registration_rolls_back_on_database_error(
+    client, db_session, monkeypatch
+):
+    def raise_database_error():
+        raise SQLAlchemyError("Simulated database failure")
+
+    monkeypatch.setattr(db_session, "commit", raise_database_error)
+
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "rollback@example.com",
+            "password": "TestPassword123",
+            "first_name": "Test",
+            "last_name": "User",
+        },
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Could not register user."
+
+    assert (
+        db_session.query(User)
+        .filter_by(email="rollback@example.com")
+        .first()
+        is None
+    )
+
+from app.models.refresh_token import RefreshToken
+from app.core.security import hash_refresh_token
+
+
+def test_refresh_rolls_back_on_database_error(
+    client, db_session, monkeypatch
+):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "refreshrollback@example.com",
+            "password": "TestPassword123",
+            "first_name": "Refresh",
+            "last_name": "User",
+        },
+    )
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "refreshrollback@example.com",
+            "password": "TestPassword123",
+        },
+    )
+
+    refresh_token = login_response.cookies.get("refresh_token")
+    csrf_token = login_response.cookies.get("csrf_token")
+
+    def raise_database_error():
+        raise SQLAlchemyError("Simulated database failure")
+
+    monkeypatch.setattr(db_session, "commit", raise_database_error)
+
+    response = client.post(
+        "/api/v1/auth/refresh",
+        cookies={
+            "refresh_token": refresh_token,
+            "csrf_token": csrf_token,
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Could not refresh session."
+
+    db_session.expire_all()
+
+    original_token = (
+        db_session.query(RefreshToken)
+        .filter_by(token_hash=hash_refresh_token(refresh_token))
+        .first()
+    )
+
+    assert original_token is not None
+    assert original_token.revoked_at is None
+    assert original_token.replaced_by_token_id is None
+
+    assert db_session.query(RefreshToken).count() == 1
