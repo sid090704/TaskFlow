@@ -10,10 +10,15 @@ from app.models.notification import Notification
 from app.models.user import User
 from app.schemas.notifications import NotificationResponse
 
+import logging
+
+from sqlalchemy.exc import SQLAlchemyError
+
 router = APIRouter(
     prefix="/notifications",
     tags=["Notifications"],
 )
+logger = logging.getLogger(__name__)
 
 
 # Retrieve notifications belonging to the logged-in user.
@@ -60,8 +65,20 @@ def mark_notification_as_read(
         notification.is_read = True
         notification.read_at = datetime.now(timezone.utc)
 
-        db.commit()
-        db.refresh(notification)
+        try:
+            db.commit()
+            db.refresh(notification)
+
+        except SQLAlchemyError:
+            db.rollback()
+            logger.exception(
+                "Database error while marking notification as read"
+            )
+
+            raise HTTPException(
+                status_code=500,
+                detail="Could not update notification.",
+            )
 
     return notification
 
@@ -72,17 +89,30 @@ def mark_all_notifications_as_read(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    updated_count = db.query(Notification).filter(
-        Notification.user_id == current_user.id,
-        Notification.is_read.is_(False),
-    ).update(
-        {
-            Notification.is_read: True,
-            Notification.read_at: datetime.now(timezone.utc),
-        },
-        synchronize_session=False,
-    )
+    
+    try:
+        updated_count = db.query(Notification).filter(
+            Notification.user_id == current_user.id,
+            Notification.is_read.is_(False),
+        ).update(
+            {
+                Notification.is_read: True,
+                Notification.read_at: datetime.now(timezone.utc),
+            },
+            synchronize_session=False,
+        )
 
-    db.commit()
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception(
+            "Database error while marking all notifications as read"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Could not update notifications.",
+        )
 
     return {"updated_count": updated_count}
