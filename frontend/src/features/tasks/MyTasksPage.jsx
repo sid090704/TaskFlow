@@ -349,6 +349,10 @@ function MyTasksPage() {
       ) : (
         <div className="my-tasks-list">
           {filteredTasks.map((task) => (
+            <Link
+                  to={`/projects/${task.project_id}/tasks/${task.id}`}
+                  className="my-task-title"
+                >
             <article className="my-task-card" key={task.id}>
               <div className="my-task-card-main">
                 <div className="my-task-project">
@@ -422,6 +426,7 @@ function MyTasksPage() {
                 </select>
               </div>
             </article>
+            </Link>
           ))}
         </div>
       )}

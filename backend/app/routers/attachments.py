@@ -19,6 +19,7 @@ from app.services.file_storage import (
     get_stored_file_path,
     save_upload,
 )
+from sqlalchemy.exc import SQLAlchemyError
 
 router = APIRouter(
     prefix="/projects/{project_id}/tasks/{task_id}/attachments",
@@ -63,10 +64,25 @@ async def upload_attachment(
         db.add(attachment)
         db.commit()
         db.refresh(attachment)
-    except Exception:
+
+    except SQLAlchemyError:
         db.rollback()
-        delete_stored_file(stored_filename)
-        raise
+        logger.exception("Database error while saving attachment metadata")
+
+        try:
+            delete_stored_file(stored_filename)
+        except OSError:
+            logger.exception(
+                "Could not clean up uploaded file after database failure: %s",
+                stored_filename,
+            )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not save attachment.",
+        )
+
+  
 
     return attachment
 
@@ -146,8 +162,18 @@ def delete_attachment(
 
     stored_filename = attachment.stored_filename
 
-    db.delete(attachment)
-    db.commit()
+    try:
+        db.delete(attachment)
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Database error while deleting attachment metadata")
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not delete attachment.",
+        )
 
     # Database metadata is deleted first. If disk cleanup fails,
     # the remaining file is an orphan and can be cleaned up later.
