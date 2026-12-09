@@ -18,15 +18,49 @@ from app.schemas.comments import (
 
 from app.services.activity_service import create_activity_log
 from app.services.notification_service import create_notification
+import logging
+from functools import wraps
+
+from sqlalchemy.exc import SQLAlchemyError
+
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
+
+def handle_database_errors(error_message: str):
+    def decorator(endpoint):
+        @wraps(endpoint)
+        def wrapper(*args, **kwargs):
+            db = kwargs.get("db")
+
+            try:
+                return endpoint(*args, **kwargs)
+
+            except SQLAlchemyError:
+                if db is not None:
+                    db.rollback()
+
+                logger.exception(
+                    "Database error in %s",
+                    endpoint.__name__,
+                )
+
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=error_message,
+                )
+
+        return wrapper
+
+    return decorator
 
 @router.post(
     "/",
     response_model=CommentResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@handle_database_errors("Could not create comment")
 def create_comment(
     project_id: int,
     task_id: int,
@@ -108,6 +142,7 @@ def get_task_comments(
 
 
 @router.patch("/{comment_id}", response_model=CommentResponse)
+@handle_database_errors("Could not update comment")
 def update_comment(
     project_id: int,
     comment_id: int,
@@ -172,6 +207,7 @@ def update_comment(
     "/{comment_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
+@handle_database_errors("Could not delete comment")
 def delete_comment(
     project_id: int,
     comment_id: int,

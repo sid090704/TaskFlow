@@ -1,6 +1,7 @@
 from app.models.activity_log import ActivityLog
 from app.models.notification import Notification
-
+from sqlalchemy.exc import SQLAlchemyError
+from app.models.comment import Comment
 
 def register_and_login(client, email):
     response = client.post(
@@ -433,3 +434,37 @@ def test_comment_creation_trims_content(client):
 
     assert response.status_code == 201
     assert response.json()["content"] == "This is a comment"
+
+def test_comment_creation_rolls_back_on_database_error(
+    client, db_session, monkeypatch
+):
+    token = register_and_login(
+        client, "commentrollback@example.com"
+    )
+    project_id = create_project(client, token)
+    task_id = create_task(client, token, project_id)
+
+    def raise_database_error(**kwargs):
+        raise SQLAlchemyError("Simulated database failure")
+
+    monkeypatch.setattr(
+        "app.routers.comments.create_activity_log",
+        raise_database_error,
+    )
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/tasks/{task_id}/comments/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"content": "This comment should roll back"},
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Could not create comment"
+
+    comment = (
+        db_session.query(Comment)
+        .filter_by(content="This comment should roll back")
+        .first()
+    )
+
+    assert comment is None

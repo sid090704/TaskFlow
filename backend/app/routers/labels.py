@@ -20,8 +20,41 @@ from app.schemas.labels import (
     LabelResponse,
 )
 from app.services.activity_service import create_activity_log
+import logging
+from functools import wraps
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+def handle_database_errors(error_message: str):
+    def decorator(endpoint):
+        @wraps(endpoint)
+        def wrapper(*args, **kwargs):
+            db = kwargs.get("db")
+
+            try:
+                return endpoint(*args, **kwargs)
+
+            except SQLAlchemyError:
+                if db is not None:
+                    db.rollback()
+
+                logger.exception(
+                    "Database error in %s",
+                    endpoint.__name__,
+                )
+
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=error_message,
+                )
+
+        return wrapper
+
+    return decorator
 
 
 # Create a label within a project.
@@ -30,6 +63,7 @@ router = APIRouter()
     response_model=LabelResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@handle_database_errors("Could not create label")
 def create_label(
     project_id: int,
     label_data: LabelCreate,
@@ -95,6 +129,7 @@ def get_project_labels(
     "/labels/{label_id}",
     response_model=LabelResponse,
 )
+@handle_database_errors("Could not update label")
 def update_label(
     project_id: int,
     label_id: int,
@@ -166,6 +201,7 @@ def update_label(
     "/labels/{label_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
+@handle_database_errors("Could not delete label")
 def delete_label(
     project_id: int,
     label_id: int,
@@ -215,6 +251,7 @@ def delete_label(
     "/tasks/{task_id}/labels/{label_id}",
     response_model=LabelResponse,
 )
+@handle_database_errors("Could not attach label to task")
 def attach_label_to_task(
     project_id: int,
     label_id: int,
@@ -266,6 +303,7 @@ def attach_label_to_task(
     "/tasks/{task_id}/labels/{label_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
+@handle_database_errors("Could not remove label from task")
 def remove_label_from_task(
     project_id: int,
     label_id: int,

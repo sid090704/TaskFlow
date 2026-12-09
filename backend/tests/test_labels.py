@@ -1,6 +1,6 @@
 
 from sqlalchemy import select
-
+from sqlalchemy.exc import SQLAlchemyError
 from app.models.label import Label, task_labels
 from app.models.activity_log import ActivityLog
 
@@ -485,3 +485,36 @@ def test_empty_label_update_is_rejected(client):
     )
 
     assert response.status_code == 422
+
+def test_label_creation_rolls_back_on_database_error(
+    client, db_session, monkeypatch
+):
+    token = register_and_login(
+        client, "labelrollback@example.com"
+    )
+    project_id = create_project(client, token)
+
+    def raise_database_error(**kwargs):
+        raise SQLAlchemyError("Simulated database failure")
+
+    monkeypatch.setattr(
+        "app.routers.labels.create_activity_log",
+        raise_database_error,
+    )
+
+    response = client.post(
+        f"/api/v1/projects/{project_id}/labels/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "ROLLBACK", "color": "#FF5733"},
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Could not create label"
+
+    label = (
+        db_session.query(Label)
+        .filter_by(project_id=project_id, name="ROLLBACK")
+        .first()
+    )
+
+    assert label is None
