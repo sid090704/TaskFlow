@@ -13,6 +13,9 @@ from fastapi import (
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+import logging
+from sqlalchemy.exc import SQLAlchemyError
+
 from app.dependencies.auth import get_current_user
 from app.dependencies.database import get_db
 from app.models.user import User
@@ -26,7 +29,7 @@ from app.services.avatar_storage import (
 )
 
 router = APIRouter()
-
+logger = logging.getLogger(__name__)
 
 def get_avatar_filename(avatar_url: str | None) -> str | None:
     if not avatar_url:
@@ -57,8 +60,10 @@ def update_my_profile(
         db.commit()
         db.refresh(current_user)
 
-    except Exception:
+    except SQLAlchemyError:
         db.rollback()
+        logger.exception("Database error while updating user profile")
+
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not update profile.",
@@ -88,24 +93,31 @@ async def upload_my_avatar(
     try:
         db.commit()
         db.refresh(current_user)
-    except Exception:
+    except SQLAlchemyError:
         db.rollback()
-        delete_avatar(stored_filename)
+        logger.exception("Database error while updating profile avatar")
+
+        try:
+            delete_avatar(stored_filename)
+        except OSError:
+            logger.exception(
+                "Could not clean up newly uploaded avatar after database failure"
+            )
 
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not update profile avatar.",
         )
-
     # Delete the previous image only after the new one is saved
     # and the database update succeeds.
     if previous_filename and previous_filename != stored_filename:
         try:
             delete_avatar(previous_filename)
         except OSError:
-            # The new avatar is already active. An orphaned old
-            # file can be cleaned up separately.
-            pass
+            logger.exception(
+                "Could not delete previous avatar file: %s", 
+                previous_filename,
+            )
 
     return current_user
 
@@ -125,8 +137,9 @@ def remove_my_avatar(
     try:
         db.commit()
         db.refresh(current_user)
-    except Exception:
+    except SQLAlchemyError:
         db.rollback()
+        logger.exception("Database error while removing profile avatar")
 
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -136,9 +149,10 @@ def remove_my_avatar(
     try:
         delete_avatar(previous_filename)
     except OSError:
-        # The database no longer references the file.
-        # A leftover file can be cleaned up later.
-        pass
+        logger.exception(
+            "Could not delete removed avatar file: %s", 
+            previous_filename,
+        )
 
     return current_user
 
